@@ -2,9 +2,18 @@
 
 A mobile-first companion website for managing a Football Manager 2027 Touch save.
 
-## Project status
+## Current status
 
-This repository currently contains the initial project structure. Application code and framework configuration have not been added yet.
+The project now has a minimal Next.js website foundation and a first homepage. The next milestone is publishing it through Vercel.
+
+## Technology
+
+- **Next.js 16** with the App Router
+- **React 19**
+- **TypeScript**
+- **Vercel** for hosting and continuous deployment
+
+The app uses the existing `src/app` structure. Feature-specific code will live in `src/features`, reusable interface elements in `src/components`, and shared server-side and utility code in their respective folders.
 
 ## Planned areas
 
@@ -17,7 +26,7 @@ This repository currently contains the initial project structure. Application co
 - **Squad Analysis:** positional depth and squad quality.
 - **Save Management:** keep multiple saves separated within one application database.
 
-## Structure
+## Project structure
 
 - `docs/` — product requirements, architecture, database and design documentation.
 - `public/` — static images, icons and fonts.
@@ -30,11 +39,25 @@ This repository currently contains the initial project structure. Application co
 - `database/` — schema, migrations and seed data.
 - `tests/` — unit, integration and end-to-end tests.
 
-## Technical decisions
+## Development
 
-The folder layout is a starting structure, not a commitment to a particular framework or database. The application stack will be selected before adding framework-specific configuration or implementation.
+Node.js 20.9 or later is required.
 
-## Development principles
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000 to view the local development site.
+
+For a production build:
+
+```bash
+npm run build
+npm run start
+```
+
+## Data principles
 
 - Keep data belonging to different saves clearly separated.
 - Preserve dated player snapshots rather than overwriting history.
