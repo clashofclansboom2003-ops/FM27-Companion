@@ -57,6 +57,20 @@ npm run build
 npm run start
 ```
 
+## Login
+
+Every page needs a login except `/login` itself. Accounts and sign-in (email and
+password, or Continue with Google) are handled by [Supabase](https://supabase.com).
+
+- `src/proxy.ts` sits in front of every request and sends signed-out visitors to `/login`.
+- `src/lib/authentication/` holds the Supabase connections and the sign-in checks.
+- `src/app/login/` is the sign-in page; `src/app/auth/` handles the Google return trip and sign out.
+
+The site needs two settings (see `.env.example`): `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Add them in Vercel under
+Settings → Environment Variables. Until they are set, every page shows a short
+"Login isn't set up yet" message instead of any content.
+
 ## Data principles
 
 - Keep data belonging to different saves clearly separated.
