@@ -2,7 +2,12 @@ import Link from "next/link";
 import SiteHeader from "@/components/layout/site-header";
 import SiteFooter from "@/components/layout/site-footer";
 import SectionIcon from "@/components/ui/section-icon";
-import { sectionList, sections, type SectionSlug } from "@/config/sections";
+import {
+  sectionList,
+  sections,
+  toneFor,
+  type SectionSlug,
+} from "@/config/sections";
 
 type ToolPlaceholderProps = {
   slug: SectionSlug;
@@ -16,7 +21,7 @@ export default function ToolPlaceholder({ slug }: ToolPlaceholderProps) {
     <div className="page">
       <SiteHeader showBack />
 
-      <main className="page__main">
+      <main className="page__main" data-tone={toneFor(slug)}>
         <section className="section-head" aria-labelledby="section-title">
           <span className="section-head__icon">
             <SectionIcon name={slug} />

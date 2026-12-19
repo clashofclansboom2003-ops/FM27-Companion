@@ -2,7 +2,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/layout/site-header";
 import SiteFooter from "@/components/layout/site-footer";
 import ChevronRight from "@/components/ui/chevron-right";
-import PitchLines from "@/components/ui/pitch-lines";
+import PitchHero from "@/components/ui/pitch-hero";
 import SectionIcon from "@/components/ui/section-icon";
 import { sectionGroups, sections } from "@/config/sections";
 
@@ -13,7 +13,7 @@ export default function HomePage() {
 
       <main className="page__main">
         <section className="hero" aria-labelledby="home-title">
-          <PitchLines className="hero__pitch" />
+          <PitchHero className="hero__pitch" />
           <h1 className="hero__title" id="home-title">
             <span>Your save.</span>
             <span>Your strategy.</span>
@@ -28,6 +28,7 @@ export default function HomePage() {
           {sectionGroups.map((group) => (
             <section
               className="group"
+              data-tone={group.id}
               key={group.id}
               aria-labelledby={`group-${group.id}`}
             >

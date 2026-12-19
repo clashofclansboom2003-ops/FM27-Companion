@@ -1,35 +1,67 @@
 /*
   FM27 Space design system.
 
-  The look comes from a football ground at night: a deep blue-ink sky, chalk-white
-  pitch markings for lines and structure, and one warm accent borrowed from the
-  linesman's flag. Everything below is built from the tokens in :root, so the
-  whole site can be re-themed from this one block.
+  The look follows the Football Manager 27 interface: deep navy panels with thin
+  blue-grey outlines, a blue active colour, a magenta call-to-action (the same
+  colour as the game's Continue button) and teal for positive things. Every
+  colour below was sampled from the in-game screenshots. Everything else is
+  built from these tokens, so the whole site can be re-themed from this one block.
 */
 
 :root {
-  /* Colour */
-  --bg: #0a1626;
-  --surface: #10223a;
-  --surface-raised: #162c4a;
-  --line: rgba(226, 234, 246, 0.12);
-  --line-strong: rgba(226, 234, 246, 0.24);
-  --text: #eef2f8;
-  --text-muted: #a3b1c6;
-  --text-dim: #7f8fa8;
-  --flag: #f7c948;
+  /* Surfaces */
+  --bg: #0b121c;
+  --bg-glow: #0f2a47;
+  --bar: #09101a;
+  --surface: #12212f;
+  --surface-top: #16293d;
+  --surface-raised: #1b3149;
+  --line: rgba(140, 175, 220, 0.14);
+  --line-strong: rgba(140, 175, 220, 0.3);
+
+  /* Text */
+  --text: #eaf0f8;
+  --text-muted: #a4b4c9;
+  --text-dim: #8296ae;
+
+  /* Accents */
+  --blue: #3d63d1;
+  --blue-bright: #86a4ff;
+  --magenta: #c0287b;
+  --magenta-hover: #d02f89;
+  --magenta-bright: #f27ab8;
+  --teal-bright: #5fc4b0;
   --danger: #ff9f94;
+  --focus: #9db6ff;
+
+  /* The colour of the group a screen belongs to. data-tone="..." swaps these. */
+  --tone-rgb: 61 99 209;
+  --tone-bright: var(--blue-bright);
 
   /* Type */
-  --font-body-stack: var(--font-body), system-ui, -apple-system, "Segoe UI",
-    Roboto, sans-serif;
-  --font-display-stack: var(--font-display), "Arial Narrow",
-    "Roboto Condensed", system-ui, sans-serif;
+  --font-stack: var(--font-body), system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
 
   /* Layout */
   --page-width: min(calc(100% - 40px), 1080px);
-  --radius-lg: 16px;
-  --radius-md: 12px;
+  --radius-lg: 10px;
+  --radius-md: 8px;
+}
+
+/* Each group of tools has its own colour, like the position colours in the game. */
+[data-tone="club"] {
+  --tone-rgb: 61 99 209;
+  --tone-bright: var(--blue-bright);
+}
+
+[data-tone="squad"] {
+  --tone-rgb: 79 179 162;
+  --tone-bright: var(--teal-bright);
+}
+
+[data-tone="recruitment"] {
+  --tone-rgb: 214 62 150;
+  --tone-bright: var(--magenta-bright);
 }
 
 /* ---------- Base ---------- */
@@ -48,9 +80,15 @@ html {
 body {
   margin: 0;
   min-height: 100svh;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: radial-gradient(
+    ellipse 1000px 560px at 50% 0,
+    var(--bg-glow),
+    rgba(11, 18, 28, 0)
+  );
+  background-repeat: no-repeat;
   color: var(--text);
-  font-family: var(--font-body-stack);
+  font-family: var(--font-stack);
   font-size: 16px;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
@@ -85,7 +123,7 @@ ul {
 }
 
 :focus-visible {
-  outline: 2px solid var(--flag);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -105,14 +143,17 @@ ul {
   margin-inline: auto;
 }
 
+/* The dark bar across the top of every screen, like the game's. */
 .site-header {
   display: flex;
-  width: var(--page-width);
-  min-height: 68px;
+  width: 100%;
+  min-height: 64px;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-inline: auto;
+  padding-inline: max(20px, calc((100% - 1080px) / 2));
+  border-bottom: 1px solid var(--line);
+  background: var(--bar);
 }
 
 .brand {
@@ -128,10 +169,9 @@ ul {
 }
 
 .brand__name {
-  font-family: var(--font-display-stack);
-  font-size: 25px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 
@@ -192,39 +232,58 @@ ul {
 
 /* ---------- Home: hero ---------- */
 
+/* A panel with a top-down striped pitch behind the headline. */
 .hero {
   position: relative;
-  padding: 36px 0 44px;
+  display: flex;
+  min-height: 320px;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-top: 20px;
+  padding: 36px 18px 26px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: #0a1420;
   isolation: isolate;
 }
 
 .hero__pitch {
   position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Darkens the pitch where the words sit so they stay easy to read. */
+.hero::before {
+  position: absolute;
   z-index: -1;
-  top: -4px;
-  right: -90px;
-  width: 400px;
-  height: auto;
-  color: rgba(238, 242, 248, 0.14);
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    rgba(8, 14, 24, 0.96) 0%,
+    rgba(8, 14, 24, 0.9) 50%,
+    rgba(8, 14, 24, 0.5) 78%,
+    rgba(8, 14, 24, 0.28) 100%
+  );
+  content: "";
 }
 
 .hero__title {
   display: flex;
   flex-direction: column;
-  font-family: var(--font-display-stack);
-  font-size: clamp(44px, 15vw, 128px);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 0.92;
+  font-size: clamp(30px, 9.4vw, 76px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
 }
 
 .hero__lead {
-  max-width: 32ch;
-  margin-top: 22px;
-  color: var(--text-muted);
+  max-width: 34ch;
+  margin-top: 14px;
+  color: #c5d2e3;
   font-size: 17px;
   line-height: 1.55;
 }
@@ -234,18 +293,32 @@ ul {
 .group {
   display: grid;
   gap: 16px;
-  padding: 30px 0 34px;
-  border-top: 1px solid var(--line);
+  padding: 30px 0 14px;
 }
 
 .group__title,
 .planned__title,
 .jump__title {
-  font-family: var(--font-display-stack);
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: 0.005em;
-  line-height: 1.1;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+/* A short bar in the group's colour, so the colour means something. */
+.group__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.group__title::before {
+  width: 4px;
+  height: 20px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--tone-bright);
+  content: "";
 }
 
 .group__blurb {
@@ -260,7 +333,7 @@ ul {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background: linear-gradient(180deg, var(--surface-top), var(--surface));
 }
 
 .tool-list__item + .tool-list__item {
@@ -281,9 +354,10 @@ ul {
   width: 44px;
   height: 44px;
   place-items: center;
-  border: 1px solid var(--line-strong);
+  border: 1px solid rgb(var(--tone-rgb) / 0.45);
   border-radius: var(--radius-md);
-  color: var(--text);
+  background: rgb(var(--tone-rgb) / 0.16);
+  color: var(--tone-bright);
 }
 
 .tool__text {
@@ -293,11 +367,10 @@ ul {
 }
 
 .tool__title {
-  font-family: var(--font-display-stack);
-  font-size: 23px;
-  font-weight: 600;
-  letter-spacing: 0.005em;
-  line-height: 1.1;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
 }
 
 .tool__summary {
@@ -319,7 +392,7 @@ ul {
 .section-head {
   display: grid;
   justify-items: start;
-  padding: 32px 0 34px;
+  padding: 32px 0 30px;
 }
 
 .section-head__icon {
@@ -327,24 +400,23 @@ ul {
   width: 56px;
   height: 56px;
   place-items: center;
-  border: 1px solid var(--line-strong);
+  border: 1px solid rgb(var(--tone-rgb) / 0.45);
   border-radius: var(--radius-lg);
-  background: var(--surface);
-  color: var(--flag);
+  background: rgb(var(--tone-rgb) / 0.16);
+  color: var(--tone-bright);
 }
 
 .section-head__title {
   margin-top: 22px;
-  font-family: var(--font-display-stack);
-  font-size: clamp(46px, 13vw, 84px);
-  font-weight: 700;
-  letter-spacing: -0.005em;
-  line-height: 0.95;
+  font-size: clamp(34px, 10vw, 60px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
 }
 
 .section-head__intro {
   max-width: 38ch;
-  margin-top: 16px;
+  margin-top: 14px;
   color: var(--text-muted);
   font-size: 18px;
   line-height: 1.5;
@@ -360,25 +432,22 @@ ul {
   font-size: 14px;
 }
 
-.planned,
-.jump {
-  padding: 30px 0;
-  border-top: 1px solid var(--line);
-}
-
-.jump {
-  padding-bottom: 52px;
+/* The list of planned features sits in a panel, like a table in the game. */
+.planned {
+  padding: 22px 20px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--surface-top), var(--surface));
 }
 
 .planned__list {
-  max-width: 640px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
-/* A hollow circle marks something planned but not done. */
+/* A hollow circle in the group's colour marks something planned but not done. */
 .planned__item {
   position: relative;
-  padding: 12px 0 12px 24px;
+  padding: 12px 0 12px 26px;
   font-size: 16.5px;
   line-height: 1.45;
 }
@@ -391,11 +460,15 @@ ul {
   position: absolute;
   top: 20px;
   left: 2px;
-  width: 8px;
-  height: 8px;
-  border: 1.5px solid var(--text-dim);
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--tone-bright);
   border-radius: 50%;
   content: "";
+}
+
+.jump {
+  padding: 34px 0 52px;
 }
 
 .jump__list {
@@ -425,17 +498,19 @@ ul {
 /* ---------- Sign in ---------- */
 
 .auth {
-  width: min(100%, 420px);
-  margin-inline: auto;
-  padding: 28px 0 56px;
+  width: min(100%, 440px);
+  margin: 28px auto 56px;
+  padding: 26px 20px 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--surface-top), var(--surface));
 }
 
 .auth__title {
-  font-family: var(--font-display-stack);
-  font-size: clamp(40px, 11vw, 60px);
-  font-weight: 700;
-  letter-spacing: -0.005em;
-  line-height: 0.95;
+  font-size: clamp(32px, 9vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
 }
 
 .auth__lead {
@@ -457,7 +532,7 @@ ul {
   cursor: pointer;
   font: inherit;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .button:disabled {
@@ -467,15 +542,16 @@ ul {
 
 /* Google asks for a light button with its coloured "G". */
 .button--google {
-  margin-top: 28px;
+  margin-top: 26px;
   border-color: #dadce0;
   background: #ffffff;
   color: #1f1f1f;
 }
 
+/* Magenta, like the Continue button in the game. */
 .button--primary {
-  background: var(--flag);
-  color: #0a1626;
+  background: var(--magenta);
+  color: #ffffff;
 }
 
 .auth__divider {
@@ -517,7 +593,7 @@ ul {
   padding: 0 14px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--bar);
   color: var(--text);
   font: inherit;
   font-size: 16px;
@@ -527,7 +603,7 @@ ul {
   padding: 12px 14px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--bar);
   color: var(--text);
   font-size: 15px;
   line-height: 1.45;
@@ -563,7 +639,7 @@ ul {
   }
 
   .button--primary:hover:not(:disabled) {
-    background: #ffd75e;
+    background: var(--magenta-hover);
   }
 
   .signout:hover {
@@ -575,8 +651,8 @@ ul {
   }
 
   .tool:hover .tool__icon {
-    border-color: var(--flag);
-    color: var(--flag);
+    background: rgb(var(--tone-rgb) / 0.28);
+    border-color: var(--tone-bright);
   }
 
   .tool:hover .tool__chevron {
@@ -584,7 +660,7 @@ ul {
   }
 
   .chip:hover {
-    border-color: var(--flag);
+    border-color: var(--blue-bright);
     background: var(--surface);
   }
 
@@ -611,6 +687,10 @@ ul {
 /* ---------- Very small phones ---------- */
 
 @media (max-width: 360px) {
+  .hero {
+    padding-inline: 16px;
+  }
+
   .tool {
     grid-template-columns: 40px minmax(0, 1fr) 16px;
     column-gap: 12px;
@@ -623,7 +703,7 @@ ul {
   }
 
   .tool__title {
-    font-size: 21px;
+    font-size: 17px;
   }
 
   .tool__summary {
@@ -645,25 +725,44 @@ ul {
   .signout__label {
     display: inline;
   }
+
+  .hero {
+    padding-inline: 28px;
+  }
 }
 
 @media (min-width: 900px) {
   .site-header {
-    min-height: 84px;
+    min-height: 72px;
   }
 
   .hero {
-    padding: 72px 0 80px;
+    min-height: 400px;
+    justify-content: center;
+    margin-top: 28px;
+    padding: 56px 48px;
   }
 
+  /* On a wide screen the words sit on plain navy at the left and the pitch
+     fades in from behind them, so the players never sit under the text. */
   .hero__pitch {
-    top: -20px;
-    right: 0;
-    width: 540px;
+    inset: 0 0 0 46%;
+    width: 54%;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 30%);
+  }
+
+  .hero::before {
+    background: linear-gradient(
+      90deg,
+      rgba(8, 14, 24, 0.5) 0%,
+      rgba(8, 14, 24, 0.2) 50%,
+      rgba(8, 14, 24, 0.3) 100%
+    );
   }
 
   .hero__lead {
-    margin-top: 28px;
+    margin-top: 20px;
     font-size: 19px;
   }
 
@@ -671,7 +770,7 @@ ul {
     grid-template-columns: 250px minmax(0, 1fr);
     gap: 48px;
     align-items: start;
-    padding: 40px 0 44px;
+    padding: 40px 0 14px;
   }
 
   .tool-list {
@@ -702,7 +801,7 @@ ul {
     padding: 20px;
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    background: var(--surface);
+    background: linear-gradient(180deg, var(--surface-top), var(--surface));
   }
 
   .tool__chevron {
@@ -715,6 +814,10 @@ ul {
   .tool__text {
     gap: 4px;
     margin-top: 28px;
+  }
+
+  .tool:hover {
+    border-color: rgb(var(--tone-rgb) / 0.6);
   }
 
   /* A group with a single tool stretches into one wide row. */
@@ -740,11 +843,12 @@ ul {
   }
 
   .auth {
-    padding-top: 64px;
+    margin-top: 56px;
+    padding: 32px 28px 34px;
   }
 
   .section-head {
-    padding: 56px 0 52px;
+    padding: 56px 0 44px;
   }
 
   .section-head__icon {
@@ -752,12 +856,12 @@ ul {
     height: 64px;
   }
 
-  .planned,
-  .jump {
-    padding: 40px 0;
+  .planned {
+    max-width: 760px;
+    padding: 26px 28px 14px;
   }
 
   .jump {
-    padding-bottom: 72px;
+    padding: 44px 0 72px;
   }
 }

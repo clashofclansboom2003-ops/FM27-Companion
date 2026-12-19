@@ -160,3 +160,8 @@ export const sectionGroups: SectionGroup[] = [
 ];
 
 export const sectionList: Section[] = Object.values(sections);
+
+/** The colour group a section belongs to ("club", "squad" or "recruitment"). */
+export function toneFor(slug: SectionSlug): string {
+  return sectionGroups.find((group) => group.slugs.includes(slug))?.id ?? "club";
+}

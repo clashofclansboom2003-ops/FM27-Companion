@@ -1,21 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Figtree } from "next/font/google";
 import "./globals.css";
 
-// Barlow is a sturdy, very readable sans with proper tabular numbers, which
-// matters for attribute tables later. Barlow Condensed is its narrow sibling,
-// used for headings in the style of match-day graphics.
-const body = Barlow({
+// Figtree is a clean, friendly geometric sans in the same family of looks as
+// the Football Manager interface. One typeface does everything: the heavier
+// weights carry headings, the regular weights carry text.
+const figtree = Figtree({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   variable: "--font-body",
-  display: "swap",
-});
-
-const display = Barlow_Condensed({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-display",
   display: "swap",
 });
 
@@ -27,7 +19,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0a1626",
+  themeColor: "#09101a",
   colorScheme: "dark",
 };
 
@@ -37,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${body.variable} ${display.variable}`}>
+    <html lang="en" className={figtree.variable}>
       <body>{children}</body>
     </html>
   );

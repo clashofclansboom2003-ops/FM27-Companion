@@ -14,7 +14,7 @@ export default function SiteHeader({
   return (
     <header className="site-header">
       <Link className="brand" href="/" aria-label="FM27 Space home">
-        {/* The centre circle and halfway line, with the kick-off spot in flag yellow */}
+        {/* The centre circle and halfway line, with the kick-off spot in magenta */}
         <svg
           className="brand__mark"
           viewBox="0 0 32 32"
@@ -26,7 +26,7 @@ export default function SiteHeader({
         >
           <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="1.6" />
           <path d="M16 2v28" stroke="currentColor" strokeWidth="1.6" />
-          <circle cx="16" cy="16" r="3.2" fill="var(--flag)" />
+          <circle cx="16" cy="16" r="3.2" fill="var(--magenta-bright)" />
         </svg>
         <span className="brand__name">FM27 Space</span>
       </Link>
