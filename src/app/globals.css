@@ -18,6 +18,7 @@
   --text-muted: #a3b1c6;
   --text-dim: #7f8fa8;
   --flag: #f7c948;
+  --danger: #ff9f94;
 
   /* Type */
   --font-body-stack: var(--font-body), system-ui, -apple-system, "Segoe UI",
@@ -147,6 +148,34 @@ ul {
   gap: 2px;
   color: var(--text-muted);
   font-size: 15px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Icon only on phones; the word appears on wider screens. */
+.signout {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+}
+
+.signout__label {
+  display: none;
 }
 
 .site-footer {
@@ -393,9 +422,154 @@ ul {
   color: var(--text-muted);
 }
 
+/* ---------- Sign in ---------- */
+
+.auth {
+  width: min(100%, 420px);
+  margin-inline: auto;
+  padding: 28px 0 56px;
+}
+
+.auth__title {
+  font-family: var(--font-display-stack);
+  font-size: clamp(40px, 11vw, 60px);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 0.95;
+}
+
+.auth__lead {
+  margin-top: 12px;
+  color: var(--text-muted);
+  font-size: 17px;
+}
+
+.button {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* Google asks for a light button with its coloured "G". */
+.button--google {
+  margin-top: 28px;
+  border-color: #dadce0;
+  background: #ffffff;
+  color: #1f1f1f;
+}
+
+.button--primary {
+  background: var(--flag);
+  color: #0a1626;
+}
+
+.auth__divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 24px 0;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+
+.auth__divider::before,
+.auth__divider::after {
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+  content: "";
+}
+
+.auth__form {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field__label {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* 16px or larger stops iPhones and iPads zooming in when a field is tapped. */
+.field__input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.auth__message {
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.auth__message--error {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.auth__switch {
+  margin-top: 22px;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ---------- Hover and motion (only where they help) ---------- */
 
 @media (hover: hover) {
+  .button--google:hover:not(:disabled) {
+    background: #f1f3f4;
+  }
+
+  .button--primary:hover:not(:disabled) {
+    background: #ffd75e;
+  }
+
+  .signout:hover {
+    color: var(--text);
+  }
+
   .tool:hover {
     background: var(--surface-raised);
   }
@@ -424,7 +598,9 @@ ul {
   .tool__icon,
   .tool__chevron,
   .chip,
-  .header-link {
+  .header-link,
+  .signout,
+  .button {
     transition:
       background-color 140ms ease,
       border-color 140ms ease,
@@ -460,6 +636,14 @@ ul {
 @media (min-width: 560px) {
   .header-note {
     display: block;
+  }
+
+  .header-actions {
+    gap: 14px;
+  }
+
+  .signout__label {
+    display: inline;
   }
 }
 
@@ -553,6 +737,10 @@ ul {
 
   .tool-list__item:only-child .tool__text {
     margin-top: 0;
+  }
+
+  .auth {
+    padding-top: 64px;
   }
 
   .section-head {
