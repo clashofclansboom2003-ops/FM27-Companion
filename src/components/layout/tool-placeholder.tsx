@@ -1,46 +1,64 @@
 import Link from "next/link";
+import SiteHeader from "@/components/layout/site-header";
+import SiteFooter from "@/components/layout/site-footer";
+import SectionIcon from "@/components/ui/section-icon";
+import { sectionList, sections, type SectionSlug } from "@/config/sections";
 
 type ToolPlaceholderProps = {
-  title: string;
-  description: string;
+  slug: SectionSlug;
 };
 
-export default function ToolPlaceholder({
-  title,
-  description,
-}: ToolPlaceholderProps) {
+export default function ToolPlaceholder({ slug }: ToolPlaceholderProps) {
+  const section = sections[slug];
+  const others = sectionList.filter((item) => item.slug !== slug);
+
   return (
-    <main className="placeholder-page">
-      <header className="site-header">
-        <Link className="site-brand" href="/" aria-label="FM27 Space home">
-          <span className="brand-mark brand-mark--small" aria-hidden="true">
-            <span />
-            <span />
-            <span />
+    <div className="page">
+      <SiteHeader showBack />
+
+      <main className="page__main">
+        <section className="section-head" aria-labelledby="section-title">
+          <span className="section-head__icon">
+            <SectionIcon name={slug} />
           </span>
-          <span>FM27 <strong>Space</strong></span>
-        </Link>
-        <Link className="back-link" href="/">← Back to home</Link>
-      </header>
+          <h1 className="section-head__title" id="section-title">
+            {section.title}
+          </h1>
+          <p className="section-head__intro">{section.intro}</p>
+          <p className="status">Not built yet</p>
+        </section>
 
-      <section className="placeholder-content">
-        <p className="eyebrow">FM27 SPACE / YOUR TOOLS</p>
-        <h1>{title}</h1>
-        <p className="placeholder-description">{description}</p>
-        <div className="placeholder-panel">
-          <span className="placeholder-panel__dot" />
-          <div>
-            <h2>This section is taking shape.</h2>
-            <p>We’ll build this tool here next. Your other sections are just a click away from the home page.</p>
-          </div>
-        </div>
-        <Link className="primary-link" href="/">Return to home <span aria-hidden="true">↗</span></Link>
-      </section>
+        <section className="planned" aria-labelledby="planned-title">
+          <h2 className="planned__title" id="planned-title">
+            Planned for this section
+          </h2>
+          <ul className="planned__list">
+            {section.planned.map((item) => (
+              <li className="planned__item" key={item}>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <footer className="site-footer">
-        <span>FM27 SPACE</span>
-        <span>BUILT FOR THE LONG GAME</span>
-      </footer>
-    </main>
+        <nav className="jump" aria-labelledby="jump-title">
+          <h2 className="jump__title" id="jump-title">
+            Other tools
+          </h2>
+          <ul className="jump__list">
+            {others.map((item) => (
+              <li key={item.slug}>
+                <Link className="chip" href={item.href}>
+                  <SectionIcon name={item.slug} className="chip__icon" />
+                  {item.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </main>
+
+      <SiteFooter />
+    </div>
   );
 }
