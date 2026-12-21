@@ -1,3 +1,4 @@
+import { statGroups } from "./stat-groups";
 import { useState } from "react";
 import { automatic, candidates, clean, valid, type Row } from "./model";
 import type { Entry, Player } from "./repository";
@@ -5,7 +6,6 @@ import type { Entry, Player } from "./repository";
 type Draft = Row & {
   skip?: boolean;
   selection?: { pool: Player[]; id: string };
-  accepted?: boolean;
 };
 export function Review({
   initial,
@@ -22,7 +22,8 @@ export function Review({
 }) {
   const [rows, set] = useState<Draft[]>(initial);
   const [day, date] = useState("");
-  const [all, show] = useState(false);
+  const [mode, show] = useState<"required" | "warnings" | "all">("required");
+  const all = mode === "all";
   const [editing, focus] = useState("");
   const entries: Entry[] = [];
   const blockers = new Set<string>();
@@ -47,8 +48,7 @@ export function Review({
       (k) => conflicts[k] || !valid(k, v[k]?.trim() || ""),
     );
     const amber = keys.filter(
-      (k) =>
-        !bad.includes(k) && v[k]?.trim() && flags.includes(k) && !r.accepted,
+      (k) => !bad.includes(k) && v[k]?.trim() && flags.includes(k),
     );
     if (!skip) {
       if (!id) problems.push("Choose a saved record or a separate player.");
@@ -92,7 +92,7 @@ export function Review({
       (k) =>
         all ||
         bad.includes(k) ||
-        amber.includes(k) ||
+        (mode === "warnings" && amber.includes(k)) ||
         editing === i + "-" + k ||
         (k === "Player" &&
           (problems.length ||
@@ -162,47 +162,61 @@ export function Review({
         {problems.map((m) => (
           <small key={m}>{m}</small>
         ))}
-        <div className="fields">
-          {visible.map((k) => (
-            <div key={k}>
-              <label>
-                {k}
-                <input
-                  disabled={skip}
-                  aria-label={k + " row " + (i + 1)}
-                  className={
-                    bad.includes(k) ? "bad" : amber.includes(k) ? "warn" : ""
-                  }
-                  value={v[k] || ""}
-                  placeholder="Omitted"
-                  onFocus={() => focus(i + "-" + k)}
-                  onChange={(e) => edit(k, e.target.value)}
-                />
-              </label>
-              {r.raw[k] && r.raw[k] !== v[k] && (
-                <small>Read as {r.raw[k]}</small>
-              )}
-              {bad.includes(k) && (
-                <small>
-                  {conflicts[k] ? "Conflicting readings" : "Check " + k}
-                </small>
-              )}
-              {conflicts[k]?.map((value) => (
-                <button key={value} onClick={() => edit(k, value)}>
-                  Use {value}
-                </button>
+        {statGroups(visible).map(({ name, fields }) => (
+          <section key={name}>
+            {all && <h4>{name}</h4>}
+            <div className="fields">
+              {fields.map((k) => (
+                <div key={k}>
+                  <label>
+                    {k}
+                    <span className="edit-value" data-value={v[k] || ""}>
+                      <textarea
+                        rows={1}
+                        disabled={skip}
+                        aria-label={k + " row " + (i + 1)}
+                        className={
+                          bad.includes(k)
+                            ? "bad"
+                            : amber.includes(k)
+                              ? "warn"
+                              : ""
+                        }
+                        value={v[k] || ""}
+                        placeholder="Omitted"
+                        onFocus={() => focus(i + "-" + k)}
+                        onChange={(e) =>
+                          edit(k, e.target.value.replace(/[\r\n]+/g, " "))
+                        }
+                      />
+                    </span>
+                  </label>
+                  {r.raw[k] && r.raw[k] !== v[k] && (
+                    <small>Read as {r.raw[k]}</small>
+                  )}
+                  {bad.includes(k) && (
+                    <small>
+                      {conflicts[k] ? "Conflicting readings" : "Check " + k}
+                    </small>
+                  )}
+                  {conflicts[k]?.map((value) => (
+                    <button key={value} onClick={() => edit(k, value)}>
+                      Use {value}
+                    </button>
+                  ))}
+                  {prior[k] && prior[k] !== v[k] && (
+                    <button onClick={() => edit(k, prior[k])}>
+                      Keep {prior[k]}
+                    </button>
+                  )}
+                  {k !== "Player" && (bad.includes(k) || amber.includes(k)) && (
+                    <button onClick={() => edit(k, "")}>Omit</button>
+                  )}
+                </div>
               ))}
-              {prior[k] && prior[k] !== v[k] && (
-                <button onClick={() => edit(k, prior[k])}>
-                  Keep {prior[k]}
-                </button>
-              )}
-              {k !== "Player" && (bad.includes(k) || amber.includes(k)) && (
-                <button onClick={() => edit(k, "")}>Omit</button>
-              )}
             </div>
-          ))}
-        </div>
+          </section>
+        ))}
       </article>
     );
   });
@@ -216,27 +230,26 @@ export function Review({
       </p>
       <div className="bar">
         <button
-          aria-pressed={!all}
+          aria-pressed={mode === "required"}
           onClick={() => {
-            show(false);
+            show("required");
             focus("");
           }}
         >
-          Issues only
+          Needs action · {errors}
         </button>
-        <button aria-pressed={all} onClick={() => show(true)}>
+        <button
+          aria-pressed={mode === "warnings"}
+          onClick={() => {
+            show("warnings");
+            focus("");
+          }}
+        >
+          Include warnings · {warnings}
+        </button>
+        <button aria-pressed={all} onClick={() => show("all")}>
           All fields
         </button>
-        {!!warnings && (
-          <button
-            onClick={() => {
-              focus("");
-              set(rows.map((r) => (r.skip ? r : { ...r, accepted: true })));
-            }}
-          >
-            Accept {warnings} {warnings === 1 ? "warning" : "warnings"}
-          </button>
-        )}
         {!!optional && (
           <button
             onClick={() =>
@@ -268,17 +281,17 @@ export function Review({
       </div>
       {warnings > 0 && (
         <p>
-          Amber values are uncertain. Correct them or accept them together.
-          Blank fields leave existing data unchanged. Stars count gold only.
-          Traits is a count.
+          These readings passed validation but may be inaccurate. Choose Include
+          warnings to check them, or accept them when saving. Blank fields leave
+          saved values unchanged.
         </p>
       )}
       {body.some(Boolean) ? (
         <div className="scroll">{body}</div>
       ) : (
         <p role="status">
-          No outstanding field issues. Use All fields to change selections or
-          values.
+          No corrections required. Use All fields to edit values or change
+          selections.
         </p>
       )}
       <div className="bar">
@@ -301,10 +314,13 @@ export function Review({
       ))}
       <button
         className="primary"
-        disabled={!!(warnings || errors || !entries.length || !career || !day)}
+        disabled={!!(errors || !entries.length || !career || !day)}
         onClick={() => save(entries, day)}
       >
-        Confirm and save {entries.length} to {career || "squad"}
+        {warnings
+          ? `Accept ${warnings} warning${warnings === 1 ? "" : "s"} and save`
+          : "Confirm and save"}{" "}
+        {entries.length} to {career || "squad"}
       </button>
     </fieldset>
   );

@@ -1,51 +1,9 @@
 import { useEffect, useState } from "react";
-import { groups, clean, type Values } from "./model";
+import { clean, type Values } from "./model";
 import { historyFor, type Player } from "./repository";
 import { quality, roles, weights } from "../player-ratings/quality";
 
-const overview = [
-  "Quality",
-  "Coverage",
-  "Best role",
-  "Position",
-  "Age",
-  "Nation",
-  "Ability",
-  "Potential",
-  "Personality",
-  "Pace",
-  "Passing",
-  "Reflexes",
-  "Updated",
-];
-const sections: Record<string, string[]> = {
-  Overview: overview,
-  Performance: [
-    "Apps",
-    "Starts",
-    "Goals",
-    "Assists",
-    "xG",
-    "xA",
-    "Avg Rat",
-    "Training Rating",
-    "Form",
-    "Career apps",
-    "Career goals",
-  ],
-  Technical: groups[0],
-  Mental: groups[1],
-  Physical: groups[2],
-  Goalkeeping: groups[3],
-  Contract: [
-    "Club",
-    "Value",
-    "Wage",
-    "Wage After Tax",
-    "Expires",
-    "Squad status",
-  ],
-};
+import { sections, statGroups } from "./stat-groups";
 function display(p: Player): Values {
   const q = quality(p.fields);
   return {
@@ -87,7 +45,7 @@ export function Squad({ players }: { players: Player[] }) {
     [history, pick] = useState("");
   const [past, load] = useState<Player[] | null>(null);
   const [error, fail] = useState(false);
-  const [columns, set] = useState(overview);
+  const [selection, set] = useState<string[] | null>(null);
   const [sort, order] = useState({ key: "Player", dir: 1 });
   useEffect(() => {
     if (!history) return;
@@ -115,11 +73,28 @@ export function Squad({ players }: { players: Player[] }) {
       (available.has(k) ||
         ["Quality", "Best role", "Coverage", "Updated"].includes(k)),
   );
+  const columns = selection ?? all;
   const visible = [
     "Player",
     ...(history ? ["Updated", "Revision"] : []),
     ...columns.filter((k) => all.includes(k) && !(history && k === "Updated")),
   ];
+  const identity = [
+    "Player",
+    "Position",
+    "Age",
+    "Nation",
+    "Quality",
+    "Coverage",
+    "Best role",
+    "Updated",
+    "Revision",
+  ];
+  const details = visible.slice(1).filter((k) => !identity.includes(k));
+  const compact = details.length <= 7;
+  const blocks = compact
+    ? [{ name: "", fields: details }]
+    : statGroups(details);
   const key = visible.includes(sort.key) ? sort.key : "Player";
   const rows = source
     .map(display)
@@ -183,21 +158,45 @@ export function Squad({ players }: { players: Player[] }) {
         </select>
       </div>
       <div className="bar views">
-        {Object.entries({ ...sections, All: all }).map(
+        {Object.entries({ All: all, ...sections }).map(
           ([name, list]) =>
             list.some((k) => all.includes(k)) && (
               <button
                 key={name}
-                aria-pressed={columns.join() === list.join()}
-                onClick={() => set(list)}
+                aria-pressed={
+                  name === "All" ? selection === null : selection === list
+                }
+                onClick={() => set(name === "All" ? null : list)}
               >
-                {name}
+                {name === "All" ? "All stats" : name}
               </button>
             ),
         )}
       </div>
+      <div className="bar sort-tools">
+        <label>
+          Sort by{" "}
+          <select
+            aria-label="Sort by"
+            value={key}
+            onChange={(e) =>
+              order({
+                key: e.target.value,
+                dir: e.target.value === "Player" ? 1 : -1,
+              })
+            }
+          >
+            {visible.map((field) => (
+              <option key={field}>{field}</option>
+            ))}
+          </select>
+        </label>
+        <button onClick={() => order({ key, dir: -sort.dir })}>
+          {sort.dir === 1 ? "↑ Ascending" : "↓ Descending"}
+        </button>
+      </div>
       <details>
-        <summary>Choose columns · {visible.length} shown</summary>
+        <summary>Choose stats · {visible.length - 1} shown</summary>
         <div className="fields">
           {all.map((k) => (
             <label key={k}>
@@ -227,46 +226,75 @@ export function Squad({ players }: { players: Player[] }) {
       ) : !rows.length ? (
         <p>No matching records.</p>
       ) : (
-        <div className="scroll" tabIndex={0}>
-          <table>
-            <thead>
-              <tr>
-                {visible.map((k) => (
-                  <th
-                    key={k}
-                    aria-sort={
-                      key !== k
-                        ? "none"
-                        : sort.dir === 1
-                          ? "ascending"
-                          : "descending"
-                    }
-                  >
-                    <button
-                      onClick={() =>
-                        order({
-                          key: k,
-                          dir: key === k ? -sort.dir : k === "Quality" ? -1 : 1,
-                        })
-                      }
-                    >
-                      {k}
-                      {key === k ? (sort.dir === 1 ? " ↑" : " ↓") : ""}
-                    </button>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((v, i) => (
-                <tr key={i}>
-                  {visible.map((k) => (
-                    <td key={k}>{v[k] || "—"}</td>
+        <div
+          className="scroll players"
+          tabIndex={0}
+          aria-label="Squad records"
+          role="region"
+        >
+          {rows.map((v, i) => (
+            <article className="player-sheet" key={i}>
+              <header className="player-band">
+                {visible.includes("Quality") && (
+                  <div className="quality">
+                    <small>Quality</small>
+                    <strong>{v.Quality || "—"}</strong>
+                  </div>
+                )}
+                <div className="identity">
+                  <h3>{v.Player}</h3>
+                  <div>
+                    {["Position", "Age", "Nation"]
+                      .filter((k) => visible.includes(k))
+                      .map((k) => (
+                        <span key={k}>
+                          {k === "Age" ? "Age " : ""}
+                          {v[k] || "—"}
+                        </span>
+                      ))}
+                  </div>
+                </div>
+                {["Best role", "Coverage", "Updated", "Revision"]
+                  .filter((k) => visible.includes(k))
+                  .map((k) => (
+                    <div className="meta" key={k}>
+                      <small>{k}</small>
+                      {v[k] || "—"}
+                    </div>
                   ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+              </header>
+              {!!details.length && (
+                <div className={compact ? "quick" : "stat-blocks"}>
+                  {blocks.map(({ name, fields }) => (
+                    <section key={name}>
+                      {name && <h4>{name}</h4>}
+                      <dl>
+                        {fields.map((k) => (
+                          <div key={k}>
+                            <dt>{k}</dt>
+                            <dd
+                              className={
+                                v[k]
+                                  ? ["Ability", "Potential"].includes(k)
+                                    ? "stars"
+                                    : ""
+                                  : "missing"
+                              }
+                            >
+                              {v[k] || "—"}
+                              {v[k] && ["Ability", "Potential"].includes(k)
+                                ? " ★"
+                                : ""}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </section>
+                  ))}
+                </div>
+              )}
+            </article>
+          ))}
         </div>
       )}
       <details>

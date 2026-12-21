@@ -146,43 +146,9 @@
   max-width: 100%;
 }
 .squad .scroll {
-  max-height: 60vh;
+  max-height: 72svh;
   isolation: isolate;
 }
-.squad table {
-  border-spacing: 0;
-  text-align: left;
-}
-.squad th,
-.squad td {
-  padding: 7px;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel);
-  vertical-align: top;
-}
-.squad th {
-  position: sticky;
-  top: 0;
-  background: #23304a;
-  z-index: 2;
-  white-space: nowrap;
-}
-.squad :is(th, td):nth-child(2) {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  border-right: 1px solid var(--line);
-}
-.squad th:nth-child(2) {
-  z-index: 3;
-}
-.squad td :is(input:not([type="checkbox"]), select) {
-  width: 158px;
-}
-.squad td:nth-child(2) :is(input, select) {
-  width: 195px;
-}
-.squad td select,
 .squad small {
   display: block;
   margin-top: 5px;
@@ -221,26 +187,7 @@
   .squad .pair {
     grid-template-columns: minmax(0, 1fr);
   }
-  .squad td:nth-child(2) :is(input, select) {
-    width: 155px;
-  }
-  .squad :is(td, th):nth-child(2) {
-    position: static;
-  }
-  .squad th:nth-child(2) {
-    position: sticky;
-    left: auto;
-  }
 }
-.squad .scroll {
-  scroll-padding: 64px 10px 10px 215px;
-}
-@media (max-width: 680px) {
-  .squad .scroll {
-    scroll-padding-left: 10px;
-  }
-}
-
 .squad .roster {
   min-width: 0;
   border-top: 1px solid var(--line);
@@ -261,64 +208,9 @@
   color: var(--base);
   border-color: var(--mint);
 }
-.squad .roster table {
-  width: 100%;
-  font-size: 15px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.squad .roster :is(td, th):nth-child(2) {
-  position: static;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-}
-.squad .roster th:nth-child(2) {
-  position: sticky;
-  left: auto;
-  z-index: 2;
-}
-.squad .roster :is(td, th):first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  border-right: 1px solid var(--line);
-  font-weight: 700;
-  color: var(--mint);
-  max-width: 40vw;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  min-width: 135px;
-}
-.squad .roster th:first-child {
-  z-index: 4;
-}
-.squad .roster th {
-  padding: 0;
-}
-.squad .roster th button {
-  background: none;
-  border: 0;
-  padding: 8px 12px;
-  min-height: 42px;
-  width: 100%;
-  text-align: left;
-}
-.squad .roster th:not([aria-sort="none"]) button {
-  color: var(--mint);
-}
-.squad .roster td {
-  padding: 10px 12px;
-  vertical-align: middle;
-}
-.squad .roster tr:nth-child(even) td {
-  background: #19263b;
-}
-.squad .roster tr:hover td {
-  background: #263752;
-}
 .squad .fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(164px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: 12px;
   margin: 12px 0;
 }
@@ -332,13 +224,216 @@
   font-size: 14px;
   color: var(--muted);
 }
-.squad .review-row .fields input {
-  font-size: 16px;
-}
+
 .squad .review-row .fields button {
   margin: 5px 4px 0 0;
   overflow-wrap: anywhere;
 }
 .squad .scroll {
   display: block;
+}
+.squad .sort-tools {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.squad .bar > *,
+.squad .fields > *,
+.squad .scroll,
+.squad .pair > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.squad .scroll {
+  scroll-padding-top: 100px;
+  container-type: inline-size;
+}
+.squad .player-sheet,
+.squad .review-row {
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #101a2b;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.squad .player-band,
+.squad .review-row > .bar {
+  background: #1c2b44;
+  border-radius: 9px 9px 0 0;
+  border-left: 3px solid var(--mint);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.squad .player-band > * {
+  min-width: 0;
+}
+.squad .identity {
+  flex: 1 1 160px;
+}
+.squad .identity h3 {
+  font-size: 18px;
+  margin: 0 0 3px;
+}
+.squad .identity span {
+  color: #c4d1e6;
+  font-size: 14px;
+  display: inline-block;
+  margin-right: 12px;
+  max-width: 100%;
+}
+.squad .identity span:first-child,
+.squad .player-sheet h4,
+.squad .review-row h4 {
+  color: var(--mint);
+}
+.squad .meta {
+  font-size: 15px;
+  font-weight: 600;
+}
+.squad .player-band small,
+.squad .quick dt,
+.squad .player-sheet h4,
+.squad .review-row h4 {
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 700;
+  margin: 0 0 3px;
+}
+.squad .quality {
+  background: #123831;
+  color: var(--mint);
+  padding: 5px 9px;
+  text-align: center;
+  border-radius: 7px;
+}
+.squad .quality small {
+  color: inherit;
+  font-size: 10px;
+}
+.squad .quality strong {
+  font-size: 23px;
+  line-height: 1;
+}
+.squad .stat-blocks {
+  columns: 235px;
+  column-gap: 22px;
+  padding: 0 14px 12px;
+}
+.squad .stat-blocks section {
+  break-inside: avoid;
+  padding-top: 14px;
+}
+.squad .player-sheet dl,
+.squad .player-sheet dd {
+  margin: 0;
+}
+.squad .player-sheet dt,
+.squad .missing {
+  color: var(--muted);
+}
+.squad .player-sheet dd {
+  font-weight: 700;
+}
+.squad .stat-blocks dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid #ffffff12;
+  font-size: 14px;
+}
+.squad .stat-blocks dd {
+  text-align: right;
+}
+.squad .stars {
+  color: #ffcf70;
+}
+.squad .quick dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(105px, 100%), 1fr));
+  padding: 10px 14px;
+  gap: 10px;
+}
+.squad .review-row {
+  padding: 0;
+}
+.squad .review-row section,
+.squad .review-row > small {
+  padding: 0 12px;
+}
+.squad .review-row h4 {
+  margin-top: 14px;
+}
+.squad .review-row .fields label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.squad .edit-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.squad .edit-value::after {
+  content: attr(data-value) " ";
+  visibility: hidden;
+}
+.squad .edit-value textarea {
+  resize: none;
+  background: var(--base);
+  color: white;
+  border-radius: 7px;
+  min-width: 0;
+}
+.squad .edit-value textarea:not(.warn, .bad) {
+  border: 1px solid #41506c;
+}
+.squad .edit-value textarea,
+.squad .edit-value::after {
+  grid-area: 1/1;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-width: 1px;
+  border-style: solid;
+  width: 100%;
+  padding: 7px 9px;
+  min-height: 40px;
+}
+.squad .review-row .fields {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 142px), 1fr));
+}
+.squad .review-row .fields button {
+  margin-right: 0;
+}
+.squad .review-row > .bar > label {
+  font-weight: 700;
+}
+.squad .primary {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@container (max-width:540px) {
+  .squad .player-band,
+  .squad .review-row > .bar {
+    position: static;
+    gap: 10px;
+    padding: 10px;
+  }
+  .squad .identity {
+    flex-basis: calc(100% - 90px);
+  }
+  .squad .meta {
+    font-size: 13px;
+  }
 }
