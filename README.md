@@ -4,7 +4,7 @@ A mobile-first companion website for managing a Football Manager 2027 Touch save
 
 ## Current status
 
-The project now has a minimal Next.js website foundation and a first homepage. The next milestone is publishing it through Vercel.
+My Squad supports local screenshot recognition, editable review and dated Supabase imports. See the [setup and accuracy notes](docs/database/player-import.md) before saving players.
 
 ## Technology
 
