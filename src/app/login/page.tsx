@@ -16,10 +16,18 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { next, error } = await searchParams;
 
   return (
-    <div className="page">
+    <div className="page login">
       <SiteHeader showSignOut={false} />
 
       <main className="page__main">
+        <section className="welcome">
+          <p className="eyebrow">Manager companion</p>
+          <h1>
+            Your save.
+            <br />
+            <em>Your strategy.</em>
+          </h1>
+        </section>
         <LoginForm
           next={safeNextPath(next)}
           initialError={

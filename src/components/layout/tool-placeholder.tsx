@@ -30,7 +30,7 @@ export default function ToolPlaceholder({ slug }: ToolPlaceholderProps) {
             {section.title}
           </h1>
           <p className="section-head__intro">{section.intro}</p>
-          <p className="status">Not built yet</p>
+          <p className="status">In planning</p>
         </section>
 
         <section className="planned" aria-labelledby="planned-title">

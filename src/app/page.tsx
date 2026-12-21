@@ -2,7 +2,6 @@ import Link from "next/link";
 import SiteHeader from "@/components/layout/site-header";
 import SiteFooter from "@/components/layout/site-footer";
 import ChevronRight from "@/components/ui/chevron-right";
-import PitchHero from "@/components/ui/pitch-hero";
 import SectionIcon from "@/components/ui/section-icon";
 import { sectionGroups, sections } from "@/config/sections";
 
@@ -13,15 +12,9 @@ export default function HomePage() {
 
       <main className="page__main">
         <section className="hero" aria-labelledby="home-title">
-          <PitchHero className="hero__pitch" />
-          <h1 className="hero__title" id="home-title">
-            <span>Your save.</span>
-            <span>Your strategy.</span>
-          </h1>
-          <p className="hero__lead">
-            Everything you need to understand your squad, plan ahead and make
-            your next move.
-          </p>
+          <p className="eyebrow">Manager companion</p>
+          <h1 id="home-title">Club dashboard</h1>
+          <p>Explore the tools planned for your save.</p>
         </section>
 
         <div className="groups">

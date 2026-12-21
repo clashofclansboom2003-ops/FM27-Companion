@@ -1,14 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-// Figtree is a clean, friendly geometric sans in the same family of looks as
-// the Football Manager interface. One typeface does everything: the heavier
-// weights carry headings, the regular weights carry text.
-const figtree = Figtree({
-  subsets: ["latin"],
+const figtree = localFont({
+  src: "./figtree.woff2",
   variable: "--font-body",
-  display: "swap",
+  weight: "300 900",
+});
+
+const display = localFont({
+  src: "./display.woff2",
+  variable: "--font-display",
+  weight: "800",
+  style: "italic",
 });
 
 export const metadata: Metadata = {
@@ -29,7 +33,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={figtree.variable}>
+    <html lang="en" className={`${figtree.variable} ${display.variable}`}>
       <body>{children}</body>
     </html>
   );

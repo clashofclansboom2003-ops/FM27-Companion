@@ -14,21 +14,24 @@ export default function SiteHeader({
   return (
     <header className="site-header">
       <Link className="brand" href="/" aria-label="FM27 Space home">
-        {/* The centre circle and halfway line, with the kick-off spot in magenta */}
         <svg
-          className="brand__mark"
-          viewBox="0 0 32 32"
-          width="32"
-          height="32"
+          width="35"
+          height="40"
+          viewBox="0 0 36 40"
           fill="none"
           aria-hidden="true"
-          focusable="false"
         >
-          <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M16 2v28" stroke="currentColor" strokeWidth="1.6" />
-          <circle cx="16" cy="16" r="3.2" fill="var(--magenta-bright)" />
+          <path fill="#9879ff" d="M1 2h34v15q0 13-17 22Q1 30 1 17Z" />
+          <path fill="#101429" d="M5 6h26v11q0 11-13 17Q5 28 5 17Z" />
+          <path
+            fill="white"
+            d="M9 10h18l-2 4H15l-1 3h9l-2 4h-8l-2 5-3-4 3-8H9Z"
+          />
+          <path fill="#54edb1" d="M18 23h6l-6 7-2-2Z" />
         </svg>
-        <span className="brand__name">FM27 Space</span>
+        <span className="brand__name">
+          FM27 <b>Space</b>
+        </span>
       </Link>
 
       <div className="header-actions">

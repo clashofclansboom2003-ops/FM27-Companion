@@ -48,6 +48,7 @@ export default function LoginForm({ next, initialError }: LoginFormProps) {
   const [mode, setMode] = useState<Mode>("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -60,6 +61,7 @@ export default function LoginForm({ next, initialError }: LoginFormProps) {
   }
 
   function switchMode() {
+    setVisible(false);
     setMode(isSignIn ? "sign-up" : "sign-in");
     setError(null);
     setNotice(null);
@@ -130,6 +132,7 @@ export default function LoginForm({ next, initialError }: LoginFormProps) {
     setNotice(
       "Check your email for a confirmation link. Open it in this same browser, then come back and sign in.",
     );
+    setVisible(false);
     setPassword("");
     setMode("sign-in");
     setBusy(false);
@@ -137,9 +140,9 @@ export default function LoginForm({ next, initialError }: LoginFormProps) {
 
   return (
     <div className="auth">
-      <h1 className="auth__title" id="auth-title">
-        {isSignIn ? "Sign in" : "Create your account"}
-      </h1>
+      <h2 className="auth__title" id="auth-title">
+        {isSignIn ? "Welcome back" : "Create your account"}
+      </h2>
       <p className="auth__lead">
         {isSignIn
           ? "Sign in to open your saves."
@@ -167,6 +170,7 @@ export default function LoginForm({ next, initialError }: LoginFormProps) {
             className="field__input"
             id="email"
             name="email"
+            placeholder="you@example.com"
             type="email"
             inputMode="email"
             autoComplete="email"
@@ -185,13 +189,36 @@ export default function LoginForm({ next, initialError }: LoginFormProps) {
             className="field__input"
             id="password"
             name="password"
-            type="password"
+            placeholder={
+              isSignIn ? "Enter your password" : "At least 6 characters"
+            }
+            type={visible ? "text" : "password"}
             autoComplete={isSignIn ? "current-password" : "new-password"}
             minLength={6}
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
+          <button
+            type="button"
+            className="reveal"
+            aria-label={visible ? "Hide password" : "Show password"}
+            onClick={() => setVisible(!visible)}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              aria-hidden="true"
+            >
+              <path d="M2 12Q12-3 22 12Q12 27 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              {visible && <path d="M3 3l18 18" />}
+            </svg>
+          </button>
         </div>
 
         {error ? (
@@ -210,18 +237,20 @@ export default function LoginForm({ next, initialError }: LoginFormProps) {
           className="button button--primary"
           type="submit"
           disabled={busy}
+          aria-busy={busy}
         >
-          {busy
-            ? "Please wait…"
-            : isSignIn
-              ? "Sign in"
-              : "Create account"}
+          {busy ? "Please wait…" : isSignIn ? "Sign in" : "Create account"}
         </button>
       </form>
 
       <p className="auth__switch">
         {isSignIn ? "New here?" : "Already have an account?"}{" "}
-        <button className="link-button" type="button" onClick={switchMode}>
+        <button
+          className="link-button"
+          type="button"
+          disabled={busy}
+          onClick={switchMode}
+        >
           {isSignIn ? "Create an account" : "Sign in"}
         </button>
       </p>
