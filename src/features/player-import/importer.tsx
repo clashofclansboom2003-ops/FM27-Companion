@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 import { extract } from "./engine";
 import { Alignment } from "./alignment";
+import { Squad } from "./squad";
 import { Review } from "./review";
 import {
   careers,
@@ -191,11 +192,7 @@ export default function Importer() {
             disabled={busy || !list.length}
             value={career}
             onChange={(e) => {
-              if (
-                !results.length ||
-                window.confirm("Switch career? This resets review edits.")
-              )
-                void load(e.target.value);
+              void load(e.target.value);
             }}
           >
             {!list.length && <option value="">No careers yet</option>}
@@ -212,10 +209,7 @@ export default function Importer() {
             maxLength={80}
             onChange={(e) => rename(e.target.value)}
           />
-          <button
-            disabled={busy || !name.trim() || (!!results.length && !!career)}
-            onClick={create}
-          >
+          <button disabled={busy || !name.trim()} onClick={create}>
             Create career
           </button>
         </div>
@@ -228,23 +222,7 @@ export default function Importer() {
           </p>
         )}
         {notice && <p role="status">{notice}</p>}
-        {!!players.length && (
-          <details>
-            <summary>{players.length} saved players</summary>
-            {players.map((p) => (
-              <details key={p.id}>
-                <summary>
-                  {p.fields.Player} · {p.fields.Position} · {p.as_of}
-                </summary>
-                <p>
-                  {Object.entries(p.fields)
-                    .map(([k, v]) => k + " " + v)
-                    .join(" · ")}
-                </p>
-              </details>
-            ))}
-          </details>
-        )}
+        {!!players.length && <Squad key={career} players={players} />}
       </section>
       <section className="box">
         <h2>Import screenshots</h2>
@@ -396,7 +374,6 @@ export default function Importer() {
       ) : (
         !!results.length && (
           <Review
-            key={career}
             initial={results}
             players={players}
             career={dbError ? "" : active?.name || ""}

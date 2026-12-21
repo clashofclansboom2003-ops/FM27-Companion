@@ -240,3 +240,105 @@
     scroll-padding-left: 10px;
   }
 }
+
+.squad .roster {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.squad .views {
+  margin-top: 14px;
+  gap: 6px;
+}
+.squad .views button,
+.squad .fields button {
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+.squad button[aria-pressed="true"] {
+  background: var(--mint);
+  color: var(--base);
+  border-color: var(--mint);
+}
+.squad .roster table {
+  width: 100%;
+  font-size: 15px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.squad .roster :is(td, th):nth-child(2) {
+  position: static;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.squad .roster th:nth-child(2) {
+  position: sticky;
+  left: auto;
+  z-index: 2;
+}
+.squad .roster :is(td, th):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid var(--line);
+  font-weight: 700;
+  color: var(--mint);
+  max-width: 40vw;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 135px;
+}
+.squad .roster th:first-child {
+  z-index: 4;
+}
+.squad .roster th {
+  padding: 0;
+}
+.squad .roster th button {
+  background: none;
+  border: 0;
+  padding: 8px 12px;
+  min-height: 42px;
+  width: 100%;
+  text-align: left;
+}
+.squad .roster th:not([aria-sort="none"]) button {
+  color: var(--mint);
+}
+.squad .roster td {
+  padding: 10px 12px;
+  vertical-align: middle;
+}
+.squad .roster tr:nth-child(even) td {
+  background: #19263b;
+}
+.squad .roster tr:hover td {
+  background: #263752;
+}
+.squad .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(164px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.squad .review-row {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.squad .review-row .fields label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.squad .review-row .fields input {
+  font-size: 16px;
+}
+.squad .review-row .fields button {
+  margin: 5px 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.squad .scroll {
+  display: block;
+}

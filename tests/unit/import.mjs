@@ -82,3 +82,88 @@ test("incomplete visible text and ambiguous numeric formats need correction", ()
   assert(!valid("Born", "31/2/2000"));
   assert(valid("Born", "29/2/2000"));
 });
+
+import {
+  quality,
+  roles,
+  weights,
+} from "../../src/features/player-ratings/quality.ts";
+import {
+  automatic,
+  positionText,
+} from "../../src/features/player-import/model.ts";
+test("role coverage, specialist skills and multiple positions", () => {
+  const f = {
+    Position: "D (C), ST (C)",
+    ...Object.fromEntries(
+      Object.values(weights)
+        .flat(2)
+        .map((k) => [k, "10"]),
+    ),
+  };
+  assert.deepEqual(roles(f.Position), ["CB", "ST"]);
+  assert.equal(quality({ ...f, Finishing: "20" }).role, "ST");
+  assert.equal(quality({ ...f, Marking: "20" }).role, "CB");
+  assert.equal(
+    quality({ ...f, Potential: "5", Age: "17" }).score,
+    quality(f).score,
+  );
+  assert.equal(quality({ Position: "GK", Pace: "20" }).score, null);
+  assert.equal(quality({ ...f, Position: "GK", Reflexes: "20" }).role, "GK");
+  assert.equal(quality({ ...f, Position: "unknown" }).score, null);
+});
+test("matches require reliable identity and compatible evidence", () => {
+  const player = { id: "1", fields: { Player: "R. James", Age: "27" } };
+  assert.equal(automatic(recordOf({ Player: "R.James" }), [player]), "1");
+  assert.equal(
+    automatic(recordOf({ Player: "R. James", Age: "19" }), [player]),
+    "",
+  );
+  assert.equal(
+    automatic({ ...recordOf({ Player: "R. James" }), flags: ["Player"] }, [
+      player,
+    ]),
+    "",
+  );
+  assert.equal(positionText("am ( r )"), "AM (R)");
+  assert(!valid("Picked", "ZZ"));
+});
+test("shared flanks, compact positions and weighted thresholds", () => {
+  assert.deepEqual(roles("D/WB (R)"), ["FB", "WB"]);
+  assert.deepEqual(roles("AM (RC)"), ["W", "AM"]);
+  assert.deepEqual(roles("DL"), ["FB"]);
+  const fields = {
+    Position: "GK",
+    ...Object.fromEntries(weights.GK.flat().map((k) => [k, "20"])),
+  };
+  assert.equal(quality(fields).score, 100);
+  assert.equal(quality({ ...fields, Handling: "", Reflexes: "" }).score, null);
+  assert.equal(
+    quality({ ...fields, Handling: "", Communication: "" }).score,
+    100,
+  );
+  assert.equal(
+    quality({ ...fields, Handling: "", Communication: "" }).coverage,
+    79,
+  );
+});
+test("uncertain identity never silently overwrites a name", () => {
+  const saved = [{ id: "1", fields: { Player: "João Pedro" } }];
+  for (const Player of ["Joao Pedro", "João Pédro", "Jodo Pedro", "João Pedr0"])
+    assert.equal(automatic(recordOf({ Player }), saved), "");
+});
+test("linked formatting differences and invalid evidence", () => {
+  const records = ["R.James", "J.Pedro"].map((Player) => recordOf({ Player }));
+  assert.deepEqual(
+    align(records, [
+      recordOf({ Player: "R. James" }),
+      recordOf({ Player: "J. Pedro" }),
+    ]),
+    [0, 1],
+  );
+  const invalid = structuredClone(right);
+  invalid[0].values.Age = "99";
+  const left = structuredClone(rows);
+  left[0].values.Age = "99";
+  assert(align(left, invalid).every((i) => i === -1));
+});

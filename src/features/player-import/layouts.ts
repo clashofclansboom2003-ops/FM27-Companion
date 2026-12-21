@@ -1,5 +1,12 @@
 import type { Box, Reader, Token } from "./engine";
-import { clean, groups, recordOf, valid, type Row } from "./model";
+import {
+  clean,
+  positionText,
+  groups,
+  recordOf,
+  valid,
+  type Row,
+} from "./model";
 type Report = (s: string) => void;
 function put(
   row: Row,
@@ -62,12 +69,24 @@ const headers = [
   "Pos",
   "Gls",
   "Asts",
+  "Nat",
+  "Av Rat",
+  "Trn Rat",
+  "Pkd",
+  "Pers",
+  "Apps (Subs)",
 ];
 const aliases: Record<string, string> = {
   Name: "Player",
   Pos: "Position",
   Gls: "Goals",
   Asts: "Assists",
+  Nat: "Nation",
+  "Av Rat": "Avg Rat",
+  "Trn Rat": "Training Rating",
+  Pkd: "Picked",
+  Pers: "Personality",
+  "Apps (Subs)": "Apps",
 };
 function headings(line: Token[]) {
   const result: { key: string; x: number }[] = [];
@@ -209,7 +228,12 @@ export async function readTable(r: Reader, report: Report, extension = false) {
   if (new Set(cols.map((c) => c.key)).size !== cols.length)
     throw Error("Repeated headings. Crop to a single table and retry.");
   const bands = centres(r, y + w * 0.011);
-  const gap = bands[1] - bands[0];
+  const gaps = bands
+    .slice(1, 10)
+    .map((v, i) => v - bands[i])
+    .filter((g) => g > w * 0.017 && g < w * 0.05)
+    .sort((a, b) => a - b);
+  const gap = gaps[Math.floor(gaps.length / 2)];
   const pitch = gap > w * 0.017 && gap < w * 0.05 ? gap : w * 0.0274;
   const ys: number[] = [];
   for (const cy of bands) {
@@ -263,6 +287,7 @@ export async function readTable(r: Reader, report: Report, extension = false) {
     }
     const numeric = [
       "Age",
+      "Form",
       "Starts",
       "Goals",
       "Assists",
@@ -271,46 +296,113 @@ export async function readTable(r: Reader, report: Report, extension = false) {
       "xA",
       "Avg Rat",
     ].includes(key);
-    const digits = numeric
-      ? "0123456789."
-      : key === "Inf"
-        ? "badge"
-        : key === "Picked"
-          ? "light"
-          : "";
+    const digits =
+      key === "Player"
+        ? "name"
+        : numeric
+          ? "0123456789."
+          : key === "Inf"
+            ? "badge"
+            : key === "Picked"
+              ? "light"
+              : "";
+    const strip: Box = [
+      left,
+      ys[0] - pitch * 0.42,
+      width,
+      ys.at(-1)! - ys[0] + pitch * 0.84,
+    ];
+    // Check names against the English pass without using a player dictionary.
+    const english =
+      key === "Player" ? await r.read(strip, "6", Math.max(1, 98 / pitch)) : [];
     const words = await r.read(
-      [left, ys[0] - pitch * 0.42, width, ys.at(-1)! - ys[0] + pitch * 0.84],
+      strip,
       "6",
-      Math.max(1, (key === "Nation" ? 60 : key === "Inf" ? 118 : 82) / pitch),
+      Math.max(
+        1,
+        (key === "Player"
+          ? 112
+          : key === "Nation"
+            ? 60
+            : key === "Inf"
+              ? 118
+              : 82) / pitch,
+      ),
       digits,
     );
     for (const [i, cy] of ys.entries()) {
       let tokens = words
         .filter((t) => Math.abs(t.y - cy) < pitch * 0.36)
         .sort((a, b) => a.x - b.x);
+      const before = tokens.map((t) => t.text).join(" ");
+      const alternative = english
+        .filter((t) => Math.abs(t.y - cy) < pitch * 0.36)
+        .sort((a, b) => a.x - b.x);
+      const other = alternative.map((t) => t.text).join(" ");
+      let disputed = key === "Player" && other !== before;
       if (
-        numeric &&
-        (!tokens.length || !valid(key, tokens.map((t) => t.text).join("")))
+        key === "Player" &&
+        valid(key, other) &&
+        (!valid(key, before) ||
+          (clean(other) !== clean(before) &&
+            Math.min(...alternative.map((t) => t.score)) >
+              Math.min(...tokens.map((t) => t.score)) + 10))
       )
-        tokens = await r.read(cell(cy), "7", 2.25, digits);
+        tokens = alternative;
+      const isPosition = key === "Position" || key === "Picked";
+      if (
+        (numeric || isPosition || key === "Player") &&
+        (!before ||
+          !valid(key, before) ||
+          tokens.some((t) => t.score < 80) ||
+          (key === "Picked" && /^[$sS][Il1t]$/.test(before)))
+      ) {
+        const retry = await r.read(
+          cell(cy),
+          "7",
+          Math.max(2.5, 132 / pitch),
+          digits,
+        );
+        const after = retry.map((t) => t.text).join(" ");
+        disputed ||= !!before && !!after && before !== after;
+        if (
+          after &&
+          valid(key, after) &&
+          (!before ||
+            !valid(key, before) ||
+            Math.min(...retry.map((t) => t.score)) >
+              Math.min(...tokens.map((t) => t.score)))
+        )
+          tokens = retry;
+      }
       const raw = tokens.map((t) => t.text).join(" ");
-      const corrected =
-        key === "Training Rating"
-          ? rating(r, cell(cy), raw)
-          : key === "Picked"
-            ? raw.replace(/^[$s](?=\d+$)/, "S")
-            : key === "Starts" && repeatedOne(r, cell(cy), tokens[0])
-              ? "11"
-              : key === "Wage After Tax"
-                ? raw.replace(/ p[jl]?w$/i, " p/w")
-                : raw;
+      const corrected = ["Training Rating", "Avg Rat"].includes(key)
+        ? rating(r, cell(cy), raw)
+        : isPosition
+          ? positionText(raw.replace(/^[$s](?=\d+$)/, "S"))
+          : key === "Starts" && repeatedOne(r, cell(cy), tokens[0])
+            ? "11"
+            : key === "Wage After Tax"
+              ? raw.replace(/ p[jl]?w$/i, " p/w")
+              : raw;
       put(
         rows[i],
         key,
         tokens,
         corrected,
-        corrected !== raw ||
-          ["Picked", "Inf", "Player", "Morale"].includes(key) ||
+        disputed ||
+          (!isPosition && corrected !== raw) ||
+          (key === "Player" &&
+            (/[^\p{L}\p{M} .’'–-]/u.test(raw) ||
+              tokens.some((t) => t.score < 87))) ||
+          (key === "Inf" && !!raw && !/^[A-Za-z]{2,4}$/.test(raw)) ||
+          (isPosition &&
+            !/^(?:(?:GK|D|WB|DM|M|AM|ST)(?:\s*\([RLC]+\))?|S\d+)$/.test(
+              corrected,
+            )) ||
+          tokens.some(
+            (t) => Math.abs(t.y - cy) > pitch * 0.24 || t.h > pitch * 0.68,
+          ) ||
           tokens.some((t) => t.x + t.w > left + width - 3),
       );
     }
@@ -355,11 +447,11 @@ export async function readProfile(r: Reader, report: Report) {
       unit * 0.95,
       Math.min(unit * 1.82, h - y - unit * 0.06),
     ];
-    const words = await r.read(box, "6", 1.35);
+    const words = await r.read(box, "6", Math.max(1.35, 480 / unit));
     const nums = await r.read(
       [x + unit * 0.765, box[1], unit * 0.16, box[3]],
       "6",
-      1.45,
+      Math.max(1.65, 600 / unit),
       "0123456789",
     );
     for (const k of labels) put(row, k, []);
@@ -374,14 +466,21 @@ export async function readProfile(r: Reader, report: Report) {
         (t) => t.x > x + unit * 0.75 && /^\d+$/.test(t.text),
       );
       if (!value.length && inline) value = [inline];
-      if (!value.length || !valid(k, value[0].text) || value[0].score < 65) {
+      const original = value.map((t) => t.text).join("");
+      const mismatch = !!inline && inline.text !== original;
+      if (
+        value.length !== 1 ||
+        !valid(k, original) ||
+        value[0].score < 78 ||
+        mismatch
+      ) {
         const retry = await r.read(
           [x + unit * 0.767, cy - unit * 0.052, unit * 0.16, unit * 0.105],
           "8",
           2,
           "0123456789",
         );
-        if (retry.length) value = retry;
+        if (retry.length === 1 && valid(k, retry[0].text)) value = retry;
       }
       row.flags = row.flags.filter((s) => s !== k);
       const twice = repeatedOne(
@@ -394,7 +493,10 @@ export async function readProfile(r: Reader, report: Report) {
         k,
         value,
         twice ? "11" : undefined,
-        twice || (!!inline && inline.text !== value[0]?.text),
+        twice ||
+          mismatch ||
+          (!!original && original !== value[0]?.text) ||
+          value.length !== 1,
       );
     }
     if (j === 2) {
@@ -415,8 +517,18 @@ export async function readProfile(r: Reader, report: Report) {
   const left = columns[0] - unit * 0.83;
   const top = Math.max(0, y - unit * 0.74);
   const read = async (k: string, box: Box, mode = "7") =>
-    put(row, k, await r.read(box, mode, 1.45), undefined, true);
-  await read("Player", [left, top, unit * 1.56, unit * 0.164]);
+    put(row, k, await r.read(box, mode, 1.65));
+  const nameBox: Box = [left, top, unit * 1.56, unit * 0.164];
+  const firstName = await r.read(nameBox, "7", 1.75);
+  const secondName = await r.read(nameBox, "7", 2, "name");
+  const nameText = (tokens: Token[]) => tokens.map((t) => t.text).join(" ");
+  put(
+    row,
+    "Player",
+    secondName.length ? secondName : firstName,
+    undefined,
+    nameText(firstName) !== nameText(secondName),
+  );
   const shirt = row.values.Player.match(/\s+(\d{1,2})$/);
   if (shirt) {
     row.values.Player = row.values.Player.slice(0, shirt.index);
@@ -436,7 +548,13 @@ export async function readProfile(r: Reader, report: Report) {
     Caps: /(\d+)\s*caps/i,
     "International goals": /(\d+)\s*goals/i,
   }))
-    put(row, k, bio, facts.match(re)?.[1] || "", true);
+    put(
+      row,
+      k,
+      bio,
+      facts.match(re)?.[1] || "",
+      k === "Position" || k === "Born",
+    );
   await read("Club", [
     mental.x + unit * 0.64,
     top + unit * 0.1,

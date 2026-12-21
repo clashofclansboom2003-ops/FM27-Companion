@@ -22,7 +22,8 @@ export const clean = (s = "") =>
     .toLowerCase()
     .replace(/[^\p{L}\d]/gu, "");
 export function valid(k: string, s: string) {
-  if (k === "Player") return /\p{L}.*\p{L}/u.test(s);
+  if (k === "Player")
+    return s.length <= 150 && !/…|\.\.\./.test(s) && /\p{L}.*\p{L}/u.test(s);
   if (!s) return true;
   if (attributes.includes(k)) return /^([1-9]|1\d|20)$/.test(s);
   if (["Ability", "Potential"].includes(k))
@@ -30,7 +31,11 @@ export function valid(k: string, s: string) {
   if (["Training Rating", "Avg Rat", "Form"].includes(k))
     return /^\d{1,2}(\.\d{1,2})?$/.test(s) && +s >= 1 && +s <= 10;
   if (k === "Morale" && /\s\p{L}$/u.test(s)) return false;
-  if (k === "Picked") return /^(?:S\d+|[A-Z]{1,4}(?:\s*\([RLC]+\))?)$/.test(s);
+  if (k === "Position" && !/\p{L}/u.test(s)) return false;
+  if (k === "Picked")
+    return /^(?:S\d+|(?:GK|D|WB|DM|M|AM|ST|DC|DL|DR|MC|AML|AMR|AMC)(?:\s*\([RLC]+\))?)$/.test(
+      s,
+    );
   if (k === "Apps") return /^\d+(?:\s*\(\d+\))?$/.test(s);
   if (k === "Height")
     return /^([3-8]'([0-9]|1[01])"|[12][0-9]{2} ?cm|[12][.][0-9]{1,2} ?m)$/.test(
@@ -68,15 +73,39 @@ export function valid(k: string, s: string) {
 }
 export function candidates<T extends Values>(name: string, players: T[]) {
   const last = (n: string) => clean(n.split(/[.\s]+/).pop());
+  // A single OCR substitution, insertion or deletion is a prompt, never a match.
+  function near(a: string, b: string) {
+    if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1)
+      return false;
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    return (
+      a.slice(i + Number(a.length >= b.length)) ===
+      b.slice(i + Number(b.length >= a.length))
+    );
+  }
   return players.filter(
-    (p) => clean(p.Player) === clean(name) || last(p.Player) === last(name),
+    (p) =>
+      clean(p.Player) === clean(name) ||
+      last(p.Player) === last(name) ||
+      near(clean(p.Player), clean(name)),
   );
+}
+function equivalent(k: string, a: string, b: string) {
+  if (k === "Player")
+    return (
+      a.toLowerCase().replace(/[.\s]/g, "") ===
+      b.toLowerCase().replace(/[.\s]/g, "")
+    );
+  if (k === "Position" || k === "Picked")
+    return positionText(a) === positionText(b);
+  return a === b;
 }
 export function merge(a: Row, b: Row): Row {
   const out = structuredClone(a);
   for (const [k, v] of Object.entries(b.values)) {
     const old = a.values[k];
-    if (v && old && old !== v)
+    if (v && old && !equivalent(k, old, v))
       out.conflicts[k] = [...new Set([...(out.conflicts[k] || [old]), v])];
     else if (!old) {
       out.values[k] = v;
@@ -102,9 +131,17 @@ export function align(left: Row[], right: Row[]) {
     const common = Object.keys(a.values).filter(
       (k) => a.values[k] && b.values[k],
     );
-    if (common.some((k) => a.values[k] !== b.values[k])) return false;
+    if (common.some((k) => !equivalent(k, a.values[k], b.values[k])))
+      return false;
     const signal = common.filter(
-      (k) => keys.includes(k) && !a.flags.includes(k) && !b.flags.includes(k),
+      (k) =>
+        keys.includes(k) &&
+        valid(k, a.values[k]) &&
+        valid(k, b.values[k]) &&
+        !a.conflicts[k] &&
+        !b.conflicts[k] &&
+        !a.flags.includes(k) &&
+        !b.flags.includes(k),
     );
     return signal.includes("Player") || signal.length >= 3;
   }
@@ -116,4 +153,32 @@ export function align(left: Row[], right: Row[]) {
       : -1,
   );
   return result.includes(-1) ? none : result;
+}
+
+export function positionText(text: string) {
+  return text
+    .toUpperCase()
+    .trim()
+    .replace(/\s*\(\s*([RLC]+)\s*\)/g, " ($1)")
+    .replace(/\s*\/\s*/g, "/");
+}
+export function automatic(row: Row, players: { id: string; fields: Values }[]) {
+  const v = row.values;
+  const options = candidates(
+    v.Player || "",
+    players.map((p) => p.fields),
+  );
+  if (!options.length) return "new";
+  const p = options[0];
+  if (
+    options.length !== 1 ||
+    row.flags.includes("Player") ||
+    row.conflicts.Player ||
+    !equivalent("Player", p.Player, v.Player || "") ||
+    ["Born", "Nation", "Age"].some(
+      (k) => p[k] && v[k] && clean(p[k]) !== clean(v[k]),
+    )
+  )
+    return "";
+  return players.find((item) => item.fields === p)!.id;
 }

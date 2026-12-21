@@ -33,8 +33,10 @@ function reader(
   source: CanvasRenderingContext2D,
   worker: Worker,
   signal: AbortSignal,
+  language: { names: boolean },
 ): Reader {
   const { width, height } = source.canvas;
+
   return {
     width,
     height,
@@ -47,6 +49,7 @@ function reader(
       try {
         ctx.fillStyle = "black";
         ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        ctx.imageSmoothingQuality = "high";
         ctx.drawImage(source.canvas, x, y, w, h, 10, 10, w * zoom, h * zoom);
         const img = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height),
           p = img.data;
@@ -66,6 +69,10 @@ function reader(
           p[i] = p[i + 1] = p[i + 2] = 255 - (ink - 104) * 2.35;
         }
         ctx.putImageData(img, 0, 0);
+        if (language.names !== (digits === "name")) {
+          language.names = digits === "name";
+          await worker.reinitialize(language.names ? "por" : "eng", 1);
+        }
         await worker.setParameters({
           tessedit_pageseg_mode: mode as PSM,
           tessedit_char_whitelist: digits.startsWith("0") ? digits : "",
@@ -151,6 +158,7 @@ export async function extract(
       expired = true;
       clearTimeout(timer);
     }
+    const language = { names: false };
     for (let i = start; i < urls.length; i++) {
       signal.throwIfAborted();
       const report = (msg: string) =>
@@ -167,7 +175,7 @@ export async function extract(
       try {
         ctx.drawImage(img, 0, 0);
         img.src = "";
-        const scan = reader(ctx, worker, signal);
+        const scan = reader(ctx, worker, signal, language);
         const rows = await Promise.race([
           profile
             ? readProfile(scan, report)

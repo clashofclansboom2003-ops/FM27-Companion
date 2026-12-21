@@ -9,3 +9,4 @@ for (const variant of ["", "simd-", "relaxedsimd-"])
 copy("@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz");
 copy("tesseract.js-core/LICENSE");
 copy("tesseract.js/LICENSE.md");
+copy("@tesseract.js-data/por/4.0.0_best_int/por.traineddata.gz");

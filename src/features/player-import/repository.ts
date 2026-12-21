@@ -48,3 +48,18 @@ export async function persist(career: string, day: string, entries: Entry[]) {
   });
   if (error) throw error;
 }
+
+export async function historyFor(id: string): Promise<Player[]> {
+  const result: Player[] = [];
+  for (;;) {
+    const { data, error } = await client()
+      .from("fm_snapshots")
+      .select("id:player_id,fields,revision,as_of")
+      .eq("player_id", id)
+      .order("revision", { ascending: false })
+      .range(result.length, result.length + 499);
+    if (error) throw error;
+    if (!data.length) return result;
+    result.push(...data);
+  }
+}
