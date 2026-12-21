@@ -61,6 +61,7 @@ Do not activate every skill for every task. Use only relevant workflows and scal
 - Report any verification limitations honestly.
 
 ## GitHub and Deployment
+- In each checkout, set repository-local `user.name` and `user.email` to `clashofclansboom2003-ops` and `341032004+clashofclansboom2003-ops@users.noreply.github.com`. Verify both author and committer before committing and on the commit before pushing. Stop on a mismatch.
 - Use the main branch for completed, verified changes.
 - Commit and push directly to main unless instructed otherwise.
 - Remember that pushing to main may trigger a live Vercel deployment.
