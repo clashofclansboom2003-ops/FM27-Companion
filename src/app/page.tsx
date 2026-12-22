@@ -38,7 +38,10 @@ export default function HomePage() {
 
       <main className="page__main dashboard-main">
         <section className="hero dashboard-hero" aria-labelledby="home-title">
-          <div className="eyebrow">Manager companion</div>
+          <div className="dashboard-hero__meta">
+            <span className="eyebrow">Manager companion</span>
+            <span className="dashboard-hero__code">WORKSPACE / 01</span>
+          </div>
           <h1 id="home-title">Club dashboard</h1>
           <p>Import players, manage your squad and compare transfer targets.</p>
           <div className="fm-player-actions">
@@ -54,6 +57,7 @@ export default function HomePage() {
             aria-labelledby="group-club"
           >
             <div className="dashboard-club__intro">
+              <span className="dashboard-section-kicker">Club operations</span>
               <div className="dashboard-club__heading">
                 <h2 id="group-club">{clubGroup.title}</h2>
                 <span className="dashboard-badge dashboard-badge--violet">
@@ -75,7 +79,7 @@ export default function HomePage() {
           </section>
 
           <div className="dashboard-groups">
-            {toolGroups.map((group) => (
+            {toolGroups.map((group, groupIndex) => (
               <section
                 className="dashboard-group"
                 data-tone={group.id}
@@ -84,6 +88,7 @@ export default function HomePage() {
               >
                 <header className="dashboard-group__header">
                   <div>
+                    <span className="dashboard-section-kicker">0{groupIndex + 2} / workspace</span>
                     <h2 id={`group-${group.id}`}>{group.title}</h2>
                     <p>{group.blurb}</p>
                   </div>
