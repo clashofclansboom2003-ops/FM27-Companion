@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { abilityDraftIssue, applyAbilityDraft, potentialInput } from "../../src/features/squad-viewer/ability-input.ts";
 import { empty } from "../../src/features/squad-viewer/parser.ts";
-import { playerRatings, paOverrideIssue } from "../../src/features/squad-viewer/ratings.ts";
+import { playerRatings, ratingRange } from "../../src/features/squad-viewer/ratings.ts";
 
 test("potential tiers reflect current ability, age, transfer value and reputation", () => {
   const values = { ...empty(), age: "19", ability: "3.5" };
@@ -35,10 +36,10 @@ test("a manual ceiling survives scoring and floors effective PA at CA", () => {
   assert.equal(raised.pa, raised.ca);
   assert.equal(raised.gap, 0);
   assert.equal(playerRatings(empty(), undefined, { paOverride: 175 }).pa, 175);
-  assert.ok(paOverrideIssue("201", null));
-  assert.ok(paOverrideIssue("150", 170));
-  assert.equal(paOverrideIssue("", 170), "");
-  assert.equal(paOverrideIssue("170", 170), "");
+  assert.ok(abilityDraftIssue({ pa: "201" }));
+  assert.ok(abilityDraftIssue({ pa: "170–150" }));
+  assert.equal(abilityDraftIssue({ pa: "150" }), "");
+
 });
 
 test("only CA-weighted attributes are required and profile context fills missing squad fields", async () => {
@@ -74,4 +75,71 @@ test("full-profile text preserves a value range separately from wages", async ()
   const { details } = parseFullProfile("Example Player\nGK 21 y/o\n£20M – £100M £60K p/w");
   assert.equal(details.transferValue, "£20M–£100M");
   assert.equal(details.wage, "£60K p/w");
+});
+
+test("specific PA, saved range, and star estimate share the same CA floor", () => {
+  const values = { ...empty(), age: "21", ability: "3.5", potential: "3.5" };
+  const draft = applyAbilityDraft({}, { ca: "160", pa: "140–170" });
+  assert.deepEqual(draft.paRange, { low: 140, high: 170 });
+  const band = playerRatings(values, undefined, draft);
+  assert.equal(band.caSource, "explicit");
+  assert.equal(band.paSource, "range");
+  assert.equal(band.pa, 160);
+  assert.equal(ratingRange(band), "160–170");
+  assert.equal(potentialInput(draft), "140–170");
+  const specific = playerRatings(values, undefined, applyAbilityDraft(draft, { pa: "155" }));
+  assert.equal(specific.pa, 160);
+  assert.equal(specific.paSource, "manual");
+  assert.equal(ratingRange(specific), "");
+  const auto = playerRatings(values, undefined, { ...applyAbilityDraft(draft, { pa: "" }), potentialWhite: 1 });
+  assert.equal(auto.paSource, "estimated");
+  assert.ok(auto.pa >= auto.ca);
+  assert.equal(playerRatings(empty(), undefined, { caOverride: 0, paOverride: 0 }).gap, 0);
+});
+
+test("editing weighted attributes or the position refreshes attribute CA while an explicit CA is retained", async () => {
+  const { rcaWeights } = await import("../../src/features/player-ratings/rca.ts");
+  const attributes = Object.fromEntries(Object.keys(rcaWeights).map((name) => [name, "13"]));
+  attributes.Finishing = "18";
+  const profile = { attributes, weakFoot: "Reasonable", preferredFoot: "" };
+  const values = { ...empty(), age: "22", position: "ST (C)" };
+  const striker = playerRatings(values, profile, { caOverride: 145 });
+  const defender = playerRatings({ ...values, position: "D (C)" }, profile, { caOverride: 145 });
+  const edited = playerRatings(values, { ...profile, attributes: { ...attributes, Finishing: "10" } });
+  assert.equal(striker.ca, 145);
+  assert.equal(defender.ca, 145);
+  assert.notEqual(striker.calculatedCA, defender.calculatedCA);
+  assert.ok(edited.ca < striker.calculatedCA);
+});
+
+test("profile import and version-1 backup preserve CA and PA ranges", async () => {
+  const { parseFullProfile } = await import("../../src/features/squad-viewer/full-profile.ts");
+  const { decodePlayers } = await import("../../src/features/squad-viewer/player-storage.ts");
+  const { ability, details } = parseFullProfile("Example Player\nGK 21 y/o\nCA: 128\nPA range: 150–170\n£40M £27.5K p/w");
+  const record = { id: "one", list: "targets", values: { ...empty(), name: "Example Player", ability: "3.5", potential: "3.5" },
+    details, ...applyAbilityDraft({}, ability), potentialWhite: 1 };
+  const [loaded] = decodePlayers(JSON.stringify({ version: 1, players: [record] }));
+  const ratings = playerRatings(loaded.values, loaded.profile, loaded);
+  assert.equal(ratings.ca, 128);
+  assert.equal(ratings.pa, 160);
+  assert.equal(ratingRange(ratings), "150–170");
+  assert.equal(loaded.potentialWhite, 1);
+  assert.equal(loaded.details.wage, "£27.5K p/w");
+  assert.deepEqual(parseFullProfile("Current Ability: 4 ★\nPA: 3.5").ability, {});
+});
+
+test("backups skip existing IDs while preserving imported CA, PA, and stars on new records", async () => {
+  const { decodePlayers, mergePlayerBackup } = await import("../../src/features/squad-viewer/player-storage.ts");
+  const player = { id: "existing", list: "squad", values: { ...empty(), name: "Example Player", potential: "3.5" } };
+  const decode = (players) => decodePlayers(JSON.stringify({ version: 1, players }));
+  const current = decode([{ ...player, paOverride: 175 }]);
+  const backup = decode([{ ...player, paOverride: 140 }, {
+    ...player, id: "new", caOverride: 120, paRange: { low: 145, high: 170 }, potentialWhite: 1,
+  }]);
+  const merged = mergePlayerBackup(current, backup);
+  assert.equal(merged.added, 1);
+  assert.equal(merged.players[0].paOverride, 175);
+  assert.equal(merged.players[1].caOverride, 120);
+  assert.deepEqual(merged.players[1].paRange, { low: 145, high: 170 });
+  assert.equal(merged.players[1].potentialWhite, 1);
 });

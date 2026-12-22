@@ -3,3 +3,7 @@
 @media(max-width:600px){.db-head{display:grid}.db-head h1{font-size:38px}.db-actions{width:100%}.db-actions button{flex:1}.db-ranges{grid-template-columns:repeat(2,minmax(90px,1fr))}.db-checkgroups{grid-template-columns:repeat(2,minmax(110px,1fr))}.db-pools button{flex:1}.db-filters,.db-editor{padding:11px}.db-table td{padding-inline:6px}}
 
 .db-attr.tier-high{color:#74edb4;background:#123c2e}.db-attr.tier-medium{color:#f4c96b;background:#44351a}.db-attr.tier-enough{color:#bdc7d5;background:#29364a}.db-attr.tier-low{color:#e7969a;background:#40252e}.db-empty a{color:#57e6b1;text-decoration:underline;font-weight:800}
+
+.db-rating { display: inline-grid; justify-items: start; gap: 2px; }
+.db-rating small { color: var(--db-muted, #aebbd1); font-variant-numeric: tabular-nums; }
+.fm-ability-inputs input { box-sizing: border-box; border: 1px solid #475569; border-radius: .35rem; background: #0f172a; color: inherit; padding: .5rem; }

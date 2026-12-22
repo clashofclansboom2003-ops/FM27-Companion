@@ -1,3 +1,4 @@
+import { isAbility, isPotentialRange, type AbilityOverrides } from "./ability-input.ts";
 import { readStars, type StarRatings } from "./stars.ts";
 import { clampAbility, profilePositions, recommendedCA, weakerFoot } from "../player-ratings/rca.ts";
 import type { AttributeProfile } from "./attribute-profile.ts";
@@ -43,15 +44,16 @@ const developmentBonus: Record<string, number> = {
 
 export function estimatePotential(ca: number | null, values: Values, details?: ProfileDetails, saved?: StarRatings) {
   const age = number("age", values.age) ?? number("age", details?.age ?? "");
-  if (ca === null || age === null) return null;
+  if (ca === null) return null;
   const { abilityGold, potentialGold, potentialWhite } = readStars(values, saved);
-  const youth = unitInterval((27 - age) / 11);
+  const youth = age === null ? 0.5 : unitInterval((27 - age) / 11);
   if (potentialGold === undefined) {
+    if (age === null) return null;
     const estimate = clampAbility(ca + 24 * youth);
     return { floor: null, ceiling: null, estimate };
   }
   const total = potentialGold + potentialWhite;
-  if (age >= 25 && abilityGold !== undefined && total <= abilityGold) {
+  if (age !== null && age >= 25 && abilityGold !== undefined && total <= abilityGold) {
     return { floor: ca, ceiling: ca, estimate: ca };
   }
 
@@ -63,7 +65,7 @@ export function estimatePotential(ca: number | null, values: Values, details?: P
     0.25 * youth + 0.30 * value + 0.10 * reputation + personality);
   const tier = (stars: number) => {
     const [minimum, tierMax] = potentialTiers[stars * 2];
-    const maximum = stars === 5 && age <= 20 && ca >= 160 ? 195 : tierMax;
+    const maximum = stars === 5 && age !== null && age <= 20 && ca >= 160 ? 195 : tierMax;
     return minimum + confidence * (maximum - minimum);
   };
   const gold = tier(potentialGold);
@@ -75,15 +77,10 @@ export function estimatePotential(ca: number | null, values: Values, details?: P
   };
 }
 
-export function paOverrideIssue(value: string, ca: number | null) {
-  if (!value) return "";
-  if (!/^(?:[1-9]\d?|1\d{2}|200)$/.test(value)) return "Enter a whole number from 1 to 200.";
-  return ca !== null && Number(value) < ca ? `PA must be at least the current CA of ${ca}.` : "";
-}
+type RatingOptions = StarRatings & AbilityOverrides & { details?: ProfileDetails };
 
-type RatingOptions = StarRatings & { details?: ProfileDetails; paOverride?: number };
-
-export function playerRatings(values: Values, profile?: AttributeProfile, { details, paOverride, ...stars }: RatingOptions = {}) {
+export function playerRatings(values: Values, profile?: AttributeProfile, options: RatingOptions = {}) {
+  const { details, caOverride, paOverride, paRange } = options;
   const tablePositions = profilePositions(values.position);
   const listed = profilePositions(details?.positions);
   // Prefer the full position list when it agrees with the table or supplies missing context.
@@ -92,19 +89,33 @@ export function playerRatings(values: Values, profile?: AttributeProfile, { deta
   const footPair = [details?.leftFoot ?? "", details?.rightFoot ?? ""];
   const foot = profile?.weakFoot || (footPair.every((rating) => weakerFoot(rating) !== undefined) ? footPair : "");
   const rca = profile ? recommendedCA(positions, profile.attributes, foot) : null;
-  const { abilityGold } = readStars(values, stars);
-  const ca = rca?.ca ?? baseline({
+  const { abilityGold } = readStars(values, options);
+  const calculatedCA = rca?.ca ?? null;
+  const ca = (isAbility(caOverride) ? caOverride : calculatedCA) ?? baseline({
     ...values, ability: String(abilityGold ?? ""),
     wage: issue("wage", values.wage) ? details?.wage ?? "" : values.wage,
   });
-  const potential = estimatePotential(ca, values, details, stars);
-  const manual = paOverride !== undefined && !paOverrideIssue(String(paOverride), null);
-  const pa = manual ? Math.max(ca ?? 1, paOverride) : potential?.estimate ?? null;
+  const estimated = estimatePotential(ca, values, details, options);
+  const manual = isAbility(paOverride);
+  const range = !manual && isPotentialRange(paRange) ? paRange : undefined;
+  const floor = range ? Math.max(ca ?? 0, range.low) : manual ? null : estimated?.floor ?? null;
+  const ceiling = range ? Math.max(ca ?? 0, range.high) : manual ? null : estimated?.ceiling ?? null;
+  const pa = manual ? Math.max(ca ?? 0, paOverride)
+    : range ? Math.max(ca ?? 0, Math.round((range.low + range.high) / 2))
+    : estimated?.estimate ?? null;
   return {
-    ca, pa, paFloor: potential?.floor ?? null, paCeiling: potential?.ceiling ?? null, gap: ca !== null && pa !== null ? pa - ca : null,
-    paSource: manual ? "manual" as const : "estimated" as const,
+    ca, calculatedCA, pa, paFloor: floor, paCeiling: ceiling,
+    gap: ca !== null && pa !== null ? pa - ca : null,
+    caSource: isAbility(caOverride) ? "explicit" : rca ? "attributes" : "estimated",
+    paSource: manual ? "manual" : range ? "range" : "estimated",
     calculated: rca !== null, assumptions: rca?.assumptions ?? [],
-  };
+  } as const;
+}
+
+export function ratingRange(ratings?: PlayerRatings) {
+  if (ratings?.paFloor == null || ratings.paCeiling == null) return "";
+  return ratings.paSource === "range" || ratings.paFloor !== ratings.paCeiling
+    ? `${ratings.paFloor}–${ratings.paCeiling}` : "";
 }
 
 export type PlayerRatings = ReturnType<typeof playerRatings>;

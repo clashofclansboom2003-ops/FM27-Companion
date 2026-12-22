@@ -71,7 +71,7 @@ test("Penders benchmark travels from import and saved stars through the shared p
   const { rcaWeights } = await import("../../src/features/player-ratings/rca.ts");
   const { playerRatings } = await import("../../src/features/squad-viewer/ratings.ts");
   const { parseFullProfile } = await import("../../src/features/squad-viewer/full-profile.ts");
-  const { details } = parseFullProfile("Mike Penders\nGK 21 y/o\n£40M £60K p/w");
+  const { details } = parseFullProfile("Mike Penders\nGK 21 y/o\n£40M £27.5K p/w");
   const attributes = Object.fromEntries(Object.entries(rcaWeights)
     .filter(([name, weights]) => weights[0] > 0 && name !== "Heading")
     .map(([name]) => [name, "13"]));

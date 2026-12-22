@@ -85,7 +85,7 @@ export function weakerFoot(text: string): number | undefined {
 }
 
 export function clampAbility(value: number) {
-  return Math.min(200, Math.max(1, Math.round(value)));
+  return Math.min(200, Math.max(0, Math.round(value)));
 }
 
 const weakFootPoints = [[3, 0], [7, 1], [10, 2.5], [13, 4], [16, 5], [19, 6]] as const;
@@ -124,7 +124,9 @@ export function recommendedCA(position: string | string[], attributes: Record<st
   const feet = [foot].flat().map(weakerFoot).filter((rating) => rating !== undefined);
   const footCost = weakFootCost(feet.length ? Math.min(...feet) : 10);
   assumptions.push(feet.length ? `Weak foot adds ${Number(footCost.toFixed(2))} CA.` : "Unknown weak foot treated as Reasonable (+2.5 CA).");
-  const versatility = Math.min(2, positions.length - 1);
+  // Covering another positional line adds familiarity cost within the same two-point cap.
+  const lines = new Set(positions.map((position) => position.split(" ")[0]));
+  const versatility = Math.min(2, positions.length + lines.size - 2);
   if (versatility) assumptions.push(`Listed positions add ${versatility} versatility CA.`);
 
   // Shared linear calibration fitted to the Estêvão and Reece James fixtures.

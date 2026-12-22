@@ -7,7 +7,7 @@ function uniform(value) {
 }
 
 test("RCA uses midpoint scaling and clamps at the limits", () => {
-  for (const [attribute, ca] of [[1, 1], [10, 46], [20, 200]]) {
+  for (const [attribute, ca] of [[1, 0], [10, 46], [20, 200]]) {
     for (const position of ["GK", "D (C)", "D (L)", "D (R)", "WB (R)", "WB (L)", "DM", "M (C)", "AM (R)", "AM (L)", "AM (C)", "ST (C)"]) {
       assert.equal(recommendedCA(position, uniform(attribute), String(attribute)).ca, ca);
     }

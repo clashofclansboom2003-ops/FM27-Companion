@@ -1,3 +1,4 @@
+import { parseAbility, parsePotential, type AbilityDraft } from "./ability-input.ts";
 import { clean, groups, positionText, valid } from "../player-import/model.ts";
 import { positionPattern, profilePositions, weakerFoot } from "../player-ratings/rca.ts";
 import { pairAttributeBlocks, parseAttributes } from "./attribute-profile.ts";
@@ -74,6 +75,15 @@ export function matchProfile<T extends { values: { name: string; age: string } }
 type Section = "header" | "positions" | "roles" | "attributes" | "keeper" | "info" | "happiness" | "fitness" | "season" | "ignored";
 
 export function parseFullProfile(text: string) {
+  const ability: AbilityDraft = {};
+  for (const line of text.normalize("NFKC").split(/\r?\n|\t+/)) {
+    const match = line.trim().match(/^(CA|Current Ability|PA(?: Range)?|Potential Ability(?: Range)?)(?:\s*[:=]\s*|\s+)(\d[^★☆*]*)$/i);
+    if (!match) continue;
+    const [, label, value] = match;
+    if (/^(?:CA|Current Ability)$/i.test(label)) {
+      if (parseAbility(value) !== undefined) ability.ca = value.trim();
+    } else if (parsePotential(value)) ability.pa = value.trim();
+  }
   const lines = pairAttributeBlocks(text.normalize("NFKC").replace(/[’′]/g, "'").replace(/[“”″]/g, '"').split(/\r?\n|\t+/)
     .map((line) => line.replace(/[\p{Script=Han}★☆*■◆◀▶↑↓く]/gu, " ").trim().replace(/\s+/g, " "))
     .filter((line) => line && line !== "V"));
@@ -250,6 +260,6 @@ export function parseFullProfile(text: string) {
     parsed.profile.preferredFoot = left === right ? "Either" : left > right ? "Left" : "Right";
     parsed.profile.weakFoot = (left <= right ? details.leftFoot : details.rightFoot) ?? "";
   }
-  return { details: normalizeDetails(Object.fromEntries(Object.entries(details).filter(([, value]) => value))), profile: parsed.profile,
+  return { ability, details: normalizeDetails(Object.fromEntries(Object.entries(details).filter(([, value]) => value))), profile: parsed.profile,
     conflicts: parsed.conflicts.filter((name) => wanted.includes(name)) };
 }

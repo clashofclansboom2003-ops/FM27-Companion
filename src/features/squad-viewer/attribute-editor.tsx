@@ -3,19 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { attributeValue, footRatings, weakerFoot } from "../player-ratings/rca";
 import { attributeSections, normalizeProfile, parseAttributes, type AttributeProfile } from "./attribute-profile";
-import { paOverrideIssue, playerRatings } from "./ratings";
+import { playerRatings } from "./ratings";
 import { empty, issue } from "./parser";
 import { isFullProfile, matchProfile, parseFullProfile, profileFields, type ProfileDetails, type ProfileField } from "./full-profile";
 import { profileValues } from "./profile-values";
 import { readStars, withStars, type StarRatings } from "./stars";
 import { PlayerStarPicker } from "./star-picker";
 import { detectProfileStars } from "./star-detector";
-import PAInput from "./pa-input";
+import AbilityInput from "./ability-fields";
+import { abilityDraftIssue, applyAbilityDraft, type AbilityDraft } from "./ability-input";
 import PlayerAttributesGrid from "@/components/player-attributes-grid";
 
 import type { ProfileList, ProfileTarget } from "./player-storage";
 
-export type RatingEdits = { paOverride?: number | null; stars?: StarRatings };
+export type RatingEdits = { ability?: AbilityDraft; stars?: StarRatings };
 const listLabels = { squad: "My Squad", targets: "Transfer Targets" };
 
 export default function AttributeEditor({ initial, players, list, allowScreenshot = false, onSave, onCancel }: {
@@ -34,7 +35,7 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
   const [full, setFull] = useState(false);
   const [target, setTarget] = useState(initial?.id ?? "");
   const [destination, setDestination] = useState(list);
-  const [paEdit, setPAEdit] = useState<string>();
+  const [abilityDraft, setAbilityDraft] = useState<AbilityDraft>({});
   const [starEdits, setStarEdits] = useState<StarRatings>();
   const [scanStatus, setScanStatus] = useState("");
   const [scanning, setScanning] = useState(false);
@@ -62,7 +63,6 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
   const base = full ? profileValues(player?.values ?? empty(), details) : player?.values ?? empty();
   const stars = starEdits ?? readStars(base, player);
   const { values } = withStars({ values: base }, stars);
-  const paText = paEdit ?? String(player?.paOverride ?? "");
   const reviewDetails = full ? { ...player?.details, ...details } : player?.details;
   const reviewProfile = full && player?.profile ? {
     attributes: { ...player.profile.attributes, ...draft.attributes },
@@ -74,13 +74,12 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
   const validCount = selected.filter((name) => attributeValue(draft.attributes[name] ?? "")).length;
   const invalid = Object.values(draft.attributes).some((value) => value !== "" && !attributeValue(value));
   const ratings = playerRatings(values, reviewProfile, {
-    details: reviewDetails, ...stars, paOverride: paText ? Number(paText) : undefined,
+    details: reviewDetails, ...stars, ...applyAbilityDraft(player, abilityDraft),
   });
-  const invalidPA = paEdit !== undefined && !!paOverrideIssue(paText, ratings.ca);
+  const invalidPA = !!abilityDraftIssue(abilityDraft);
 
   function chooseTarget(id: string) {
     setTarget(id);
-    setPAEdit(undefined);
   }
 
   function preview() {
@@ -92,6 +91,7 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
       }
       const candidates = matchProfile(result.details, players);
       setDetails(result.details);
+      setAbilityDraft(result.ability);
       setDraft(result.profile);
       setConflicts(result.conflicts);
       chooseTarget(candidates.length === 1 ? candidates[0].id : result.details.fullName ? (candidates.length ? "" : "new") : "");
@@ -123,7 +123,7 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
     const attributes = Object.fromEntries(Object.entries(draft.attributes).filter(([, value]) => value !== ""));
     try {
       onSave(normalizeProfile({ ...draft, attributes }), full ? details : undefined, target, destination, {
-        paOverride: paEdit === undefined ? undefined : paEdit ? Number(paEdit) : null,
+        ability: abilityDraft,
         stars: starEdits,
       });
     } catch {
@@ -188,12 +188,12 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
       <div className="sv-attribute-summary">
         <p>{validCount} of {selected.length} fields entered</p>
         {ratings.calculated
-          ? <p>Calculated CA <strong>{ratings.ca}/200</strong> {ratings.assumptions.join(" ")}</p>
+          ? <p>Attribute CA <strong>{ratings.calculatedCA}/200</strong> {ratings.assumptions.join(" ")}</p>
           : <p className="sv-muted">{values.position ? "CA stays estimated while any required rating is missing." : "Set the player’s primary position to calculate CA."}</p>}
       </div>
       <div className="sv-attribute-foot">
         <PlayerStarPicker stars={stars} onChange={setStarEdits} />
-        <PAInput label="PA override" value={paText} changed={paEdit !== undefined} ratings={ratings} onChange={setPAEdit} />
+        <AbilityInput label="Player profile" saved={player} draft={abilityDraft} ratings={ratings} onChange={setAbilityDraft} />
       </div>
       {!!conflicts.length && <p className="sv-note">Multiple values found for {conflicts.join(", ")}. Check these against the source text.</p>}
       <div className="sv-attribute-foot">
@@ -230,7 +230,7 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
       <div className="sv:flex sv:flex-wrap sv:gap-2">
         <button className="sv-button sv-primary" onClick={save}
           disabled={scanning || invalid || invalidPA || (!!draft.weakFoot && weakerFoot(draft.weakFoot) === undefined) || !!conflicts.length ||
-            (!full && !validCount && !draft.preferredFoot && !draft.weakFoot && !initial?.profile && paEdit === undefined && starEdits === undefined) ||
+            (!full && !validCount && !draft.preferredFoot && !draft.weakFoot && !initial?.profile && !Object.keys(abilityDraft).length && starEdits === undefined) ||
             !target || (target === "new" && !!issue("name", details.fullName?.trim() ?? ""))}>
           Save attributes
         </button>
