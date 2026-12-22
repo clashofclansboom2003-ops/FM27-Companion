@@ -88,8 +88,6 @@ export function parseFullProfile(text: string) {
     .map((line) => line.replace(/[\p{Script=Han}★☆*■◆◀▶↑↓く]/gu, " ").trim().replace(/\s+/g, " "))
     .filter((line) => line && line !== "V"));
   const details: ProfileDetails = {};
-  const attrs: string[] = [];
-  const keeperAttrs: string[] = [];
   const topRoles: string[] = [];
   let section: Section = "header";
   let season = false;
@@ -134,12 +132,10 @@ export function parseFullProfile(text: string) {
     if (/^Info$/i.test(line)) { section = "info"; continue; }
     if (/^Goalkeeping(?: Attributes)?$/i.test(line)) {
       section = "keeper";
-      keeperAttrs.push(line);
       continue;
     }
     if (/^(?:(?:Technical|Mental|Physical|Set Pieces|Info)(?: Attributes)?\s*)+$/i.test(line)) {
       section = "attributes";
-      attrs.push(line);
       continue;
     }
     if (/^Condition$/i.test(line)) { section = "info"; continue; }
@@ -229,9 +225,6 @@ export function parseFullProfile(text: string) {
       });
     }
 
-    if (section === "attributes" || section === "header") attrs.push(line);
-    if (section === "keeper") keeperAttrs.push(line);
-
     if (section === "info" || section === "attributes" || section === "keeper" || section === "happiness" || section === "fitness") {
       const field = line.match(/^(Personality|Height|Reputation|Happiness|Fitness)\b\s*[:=]?\s*(.*)$/i);
       if (field) {
@@ -257,7 +250,11 @@ export function parseFullProfile(text: string) {
   if (topRoles.length) details.topRoles = topRoles.join(" / ");
   const positions = profilePositions(details.positions);
   const position = positions[0];
-  const parsed = parseAttributes((!position || positions.includes("GK") ? [...attrs, ...keeperAttrs] : attrs).join("\n"));
+  // Attribute labels and values can be interleaved with Info and other columns
+  // in Apple Live Text output. Parse the whole pasted text and keep only the
+  // attribute fields allowed for this player's position below.
+  const attributeText = text.split(/^(?:.*\bTraits\b.*|Bans\b.*|Season Stats\b.*|Career Stats\b.*)$/im)[0];
+  const parsed = parseAttributes(attributeText);
   const wanted = positions.length === 1 && position === "GK" ? [...groups[1], ...groups[2], ...groups[3], "Passing", "First Touch", "Heading", "Technique"]
     : position && !positions.includes("GK") ? groups.slice(0, 3).flat() : groups.flat();
   parsed.profile.attributes = Object.fromEntries(Object.entries(parsed.profile.attributes).filter(([name]) => wanted.includes(name)));

@@ -168,7 +168,7 @@ export function parseAttributes(text: string) {
   const values = new Map<string, string>();
   const conflicts = new Set<string>();
   const lines = text.normalize("NFKC").split(/\r?\n|[\t|]+/).map((line) =>
-    line.replace(/[■#↑↓▲▼★☆*\p{Script=Han}く]/gu, " ").trim().replace(/\s+/g, " "),
+    line.replace(/[■#↑↓▲▼★☆*\p{Script=Han}く]/gu, " ").replace(/^[([{]+|[)\]}]+$/g, "").trim().replace(/\s+/g, " "),
   ).filter((line) => line && line !== "V");
   const parts = pairAttributeBlocks(lines, conflicts).flatMap((line) => {
     const entries = line.match(inlineAttributes);
@@ -198,6 +198,11 @@ export function parseAttributes(text: string) {
       (unknownValue.test(parts[next].value) || /^\d+(?:\s*[-–]\s*\d+)?$/.test(parts[next].value) || weakerFoot(parts[next].value) !== undefined || preferredValue.test(canonicalFoot(parts[next].value)))) next++;
     if (end - i === next - end) {
       for (let j = i; j < end; j++) record(parts[j].field, parts[end + j - i].value);
+    } else if (end - i === 1 && next - end === 2 && parts[end].value === "7" &&
+      /^\d+(?:\s*[-–]\s*\d+)?$/.test(parts[end + 1].value)) {
+      // A stray 7 can appear immediately before a field's real value in a
+      // row-wise three-column read. Keep the following value with the label.
+      record(parts[i].field, parts[end + 1].value);
     }
     i = next;
   }

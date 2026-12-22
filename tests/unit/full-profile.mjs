@@ -313,6 +313,102 @@ Physical`;
   ]);
 });
 
+test("Apple Live Text keeps interleaved columns even when Info interrupts the attributes", () => {
+  const text = `M. Caicedo
+Moisés Caicedo
+DM, M (C) 25 y/o
+Technical
+Mental
+Physical
+Info
+Crossing
+8
+Aggression
+15
+Acceleration
+16
+Dribbling
+14
+Anticipation
+15
+Agility
+15
+Finishing
+11
+Bravery
+15
+Balance
+13
+First Touch
+14
+Composure
+7
+15
+Jumping Reach
+9
+Heading
+9
+Concentration
+16
+Natural Fitness
+18
+Long Shots
+12
+Decisions
+16
+Pace
+13
+Marking
+13
+Determination
+14
+Stamina
+(20
+Passing
+15
+Flair
+14
+Strength
+14
+Tackling
+18
+Leadership
+12
+Technique
+14
+Off The Ball
+13
+Positioning
+7
+16
+Corners
+5
+Teamwork
+17
+Free Kick Taking
+8
+Vision
+13
+Long Throws
+4
+Work Rate
+20
+Penalty Taking
+8`;
+  const { profile, conflicts } = parseFullProfile(text);
+  assert.deepEqual(profile.attributes, {
+    Crossing: "8", Dribbling: "14", Finishing: "11", "First Touch": "14", Heading: "9",
+    "Long Shots": "12", Marking: "13", Passing: "15", Tackling: "18", Technique: "14",
+    Corners: "5", "Free Kick Taking": "8", "Long Throws": "4", "Penalty Taking": "8",
+    Aggression: "15", Anticipation: "15", Bravery: "15", Composure: "15", Concentration: "16",
+    Decisions: "16", Determination: "14", Flair: "14", Leadership: "12", "Off The Ball": "13",
+    Positioning: "16", Teamwork: "17", Vision: "13", "Work Rate": "20", Acceleration: "16",
+    Agility: "15", Balance: "13", "Jumping Reach": "9", "Natural Fitness": "18", Pace: "13",
+    Stamina: "20", Strength: "14",
+  });
+  assert.deepEqual(conflicts, []);
+});
+
 test("Reece James receives separate ratings for both listed positions", () => {
   const { profile, details } = parseFullProfile(sample);
   const values = profileValues({ ...empty(), ability: "4.5", potential: "4.5" }, details);
