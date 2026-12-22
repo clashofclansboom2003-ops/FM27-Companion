@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import PlayerAttributesGrid from "@/components/player-attributes-grid";
-import { columns, empty, fields, issue, parseSquad, positions, wageAmount, type Draft, type Field, type Values } from "./parser";
+import { columns, empty, fields, issue, parseSquad, positions, shortlistFields, shortlistIssue, wageAmount, type Draft, type Field, type ShortlistField, type Values } from "./parser";
 
 import AttributeEditor, { type RatingEdits } from "./attribute-editor";
 import type { ProfileDetails } from "./full-profile";
@@ -23,6 +23,8 @@ type Player = ProfileTarget;
 type Review = { rows: (Draft & { potentialWhite?: number })[]; list: List; id?: string };
 const labels: Record<Tab, string> = { squad: "My Squad", targets: "Transfer Targets", compare: "Compare" };
 const numeric = new Set<Field>(["age", "starts", "xg", "xa", "training", "ability", "potential", "wage"]);
+const shortlistColumns: Field[] = ["name", "position", "age", "wage"];
+const shortlistDetailKeys = Object.keys(shortlistFields) as ShortlistField[];
 type SortField = Field | RatingField;
 const tableFields = ["name", "position", "age", ...ratingFields, "nation", "ability", "potential", "starts", "morale", "wage"] as const;
 const isRating = (field: SortField): field is RatingField => Object.hasOwn(ratingLabels, field);
@@ -120,8 +122,12 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
     });
   const comparisons = compare.map((id) => players.find((player) => player.id === id));
   const comparisonColumns = compareOrder ? [...comparisons].sort((a, b) => compareScore(a, b, compareOrder, true)) : comparisons;
+  const hasShortlist = review?.rows.some((row) => row.shortlist);
+  const onlyShortlist = hasShortlist && review?.rows.every((row) => row.shortlist);
+  const reviewColumns = onlyShortlist ? shortlistColumns : columns;
   const warningCount = review?.rows.reduce((count, row) =>
-    count + columns.filter((field) => row.notes[field] || issue(field, row.values[field])).length, 0) ?? 0;
+    count + (row.shortlist ? shortlistColumns : columns).filter((field) => row.notes[field] || issue(field, row.values[field])).length
+    + (row.shortlist ? shortlistDetailKeys.filter((field) => shortlistIssue(field, row.shortlist![field])).length : 0), 0) ?? 0;
   const missingName = review?.rows.some((row) => !!issue("name", row.values.name));
 
   const reviewPlayer = review?.id ? players.find(({ id }) => id === review.id) : undefined;
@@ -162,7 +168,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
       setStatus("");
       return;
     }
-    begin(result.rows);
+    begin(result.rows, result.rows.every((row) => row.shortlist) ? "targets" : list);
     setStatus(result.unmatched ? `${result.unmatched} rows from the next table view could not be matched.` : "");
   }
 
@@ -181,6 +187,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
     const additions = review.rows.map((row) => ({
       ...reviewStars(row),
       id: review.id ?? crypto.randomUUID(), list: review.list, values: row.values,
+      ...(row.shortlist && { details: row.shortlist }),
     }));
     if (persist((current) => review.id
       ? current.map((player) => player.id === review.id ? { ...player, ...additions[0] } : player)
@@ -284,14 +291,14 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
       {view === "import" && !review && attributePlayer === null ? <section className="sv-import-page" aria-label="Player import tools">
         <div className="sv-import-modes" role="radiogroup" aria-label="Import mode">
           <button type="button" role="radio" aria-checked={importMode === "table"} className={importMode === "table" ? "active" : ""} onClick={() => { setImportMode("table"); setError(""); setStatus(""); }}>
-            <span className="sv-mode-title"><i aria-hidden="true"/> <strong>Squad / Shortlist Table</strong></span><small>Paste paired scrolled table text using ===NEXT===</small><em>{importMode === "table" ? "ACTIVE" : "MULTI-ROW"}</em>
+            <span className="sv-mode-title"><i aria-hidden="true"/> <strong>Squad / Shortlist Table</strong></span><small>Paste a shortlist or paired squad tables</small><em>{importMode === "table" ? "ACTIVE" : "MULTI-ROW"}</em>
           </button>
           <button type="button" role="radio" aria-checked={importMode === "profile"} className={importMode === "profile" ? "active" : ""} onClick={() => { setImportMode("profile"); setAttributePlayer(""); setError(""); setStatus(""); }}>
             <span className="sv-mode-title"><i aria-hidden="true"/> <strong>Full Player Profile</strong></span><small>Paste full profile text, including the attribute values</small><em>{importMode === "profile" ? "ACTIVE" : "SINGLE PLAYER"}</em>
           </button>
         </div>
         {importMode === "table" ? <div className="sv-import sv-import-console">
-          <div className="sv-editor-top"><div><label htmlFor="sv-table-paste">Player table text</label><p className="sv-muted" id="sv-table-guide">Paste the first table view, then put <code>===NEXT===</code> on its own line before the scrolled view. Repeat for further pairs.</p></div><div className="sv-editor-tools"><span>{source ? source.split(/\r?\n/).length : 0} LINES · {source.length} CHARS</span><button type="button" onClick={() => setSource("Name\tPos\tAge\tClub\tNation\nEstêvão\tAM (RC)\t19\tChelsea\tBRA\nB. Šeško\tST (C)\t23\tRB Leipzig\tSVN\n===NEXT===\nCA\tPA\tValue\tWage\tContract\n70\t85-88\t£99M\t£70K p/w\t30/6/2030\n79\t86-89\t£74M\t£85K p/w\t30/6/2029")}>Load sample</button><button type="button" onClick={() => setSource("")}>Clear</button></div></div>
+          <div className="sv-editor-top"><div><label htmlFor="sv-table-paste">Player table text</label><p className="sv-muted" id="sv-table-guide">Paste a shortlist screenshot’s text, including its headings. For paired squad views, put <code>===NEXT===</code> on its own line before the scrolled view.</p></div><div className="sv-editor-tools"><span>{source ? source.split(/\r?\n/).length : 0} LINES · {source.length} CHARS</span><button type="button" onClick={() => setSource("Inf\nPlayer\nRec\nBest Pos\nBest Role\nAge\nClub\nNat\nHeight\nWorld Reputation\nTransfer Value\nWage\nMathys Tel\nAM (L) W\n21\n6'O\"\n£7OM\n£90K p/w\n===NEXT===")}>Load sample</button><button type="button" onClick={() => setSource("")}>Clear</button></div></div>
           <textarea id="sv-table-paste" aria-describedby="sv-table-guide" value={source} onChange={(event) => setSource(event.target.value)} rows={11} spellCheck={false} placeholder={"Name\tPos\tAge\tClub\nEstêvão\tAM (RC)\t19\tChelsea\n===NEXT===\nValue\tWage\tContract\n£99M\t£70K p/w\t30/6/2030"} />
           <div className="sv-editor-footer"><span>ⓘ Parsed players are staged locally before saving to your club database.</span><button className="sv-button sv-primary" onClick={parse} disabled={!source.trim()}>▦　Preview table</button></div>
         </div> : <div className="sv-import-help"><p>Paste a full player profile to extract attributes, footedness, contract, value and season figures. The preview will suggest an existing player match or let you save a new player to My Squad or Transfer Targets. Review the calculated CA and PA by position before saving.</p></div>}
@@ -308,13 +315,17 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
               </select>
             </label>
           </div>
-          {!!warningCount && <p className="sv-note">Check yellow fields before saving. Set Ability and Potential using half-stars. Enter gold and white Potential stars separately.</p>}
+          {hasShortlist && <p className="sv-muted">Club badges, flags and reputation stars need a player profile or manual entry.</p>}
+          {!!warningCount && <p className="sv-note">Check yellow fields before saving.{!onlyShortlist && " Set Ability and Potential using half-stars. Enter gold and white Potential stars separately."}</p>}
           <div className="sv-scroll" tabIndex={0} aria-label="Editable preview table">
             <table className="sv-table sv-review">
-              <thead><tr>{columns.map((field) => <th scope="col" key={field}>{fields[field]}</th>)}<th scope="col">CA and PA</th>{!review.id && <th scope="col">Row actions</th>}</tr></thead>
+              <thead><tr>{reviewColumns.map((field) => <th scope="col" key={field}>{fields[field]}</th>)}
+                {hasShortlist && shortlistDetailKeys.map((field) => <th scope="col" key={field}>{shortlistFields[field]}</th>)}
+                {!onlyShortlist && <th scope="col">CA and PA</th>}{!review.id && <th scope="col">Row actions</th>}</tr></thead>
               <tbody>{review.rows.map((row, index) => (
                 <tr key={index}>
-                  {columns.map((field) => {
+                  {reviewColumns.map((field) => {
+                    if (row.shortlist && !shortlistColumns.includes(field)) return <td key={field}>—</td>;
                     const warning = row.notes[field] || issue(field, row.values[field]);
                     const label = `${row.values.name || `Row ${index + 1}`} ${fields[field]}`;
                     return <td key={field} data-field={field} className={warning ? "sv-warning" : undefined}>
@@ -334,8 +345,26 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
                       {warning && <small>{warning}</small>}
                     </td>;
                   })}
-                  <td><RatingBadge field="ca" ratings={reviewScores[index]} />{" "}
-                    <RatingBadge field="pa" ratings={reviewScores[index]} /></td>
+                  {hasShortlist && shortlistDetailKeys.map((field) => {
+                    const details = row.shortlist;
+                    if (!details) return <td key={field}>—</td>;
+                    const warning = shortlistIssue(field, details[field]);
+                    return <td key={field} className={warning ? "sv-warning" : undefined}>
+                      <input aria-label={`${row.values.name} ${shortlistFields[field]}`} value={details[field]} maxLength={150}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          setAccept(false);
+                          setReview((current) => current && {
+                            ...current,
+                            rows: current.rows.map((item, i) => i === index
+                              ? { ...item, shortlist: { ...details, [field]: value } } : item),
+                          });
+                        }} />
+                      {warning && <small>{warning}</small>}
+                    </td>;
+                  })}
+                  {!onlyShortlist && <td><RatingBadge field="ca" ratings={reviewScores[index]} />{" "}
+                    <RatingBadge field="pa" ratings={reviewScores[index]} /></td>}
                   {!review.id && <td><button className="sv-button" aria-label={`Skip ${row.values.name || `row ${index + 1}`}`}
                     onClick={() => { setAccept(false); setReview({ ...review, rows: review.rows.filter((_, i) => i !== index) }); }}>Skip</button></td>}
                 </tr>

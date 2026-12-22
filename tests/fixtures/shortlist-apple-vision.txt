@@ -1,0 +1,157 @@
+Inf
+Player
+Rec
+Best Pos
+Best Role
+Age
+Club
+Nat
+Height
+World Reputation
+Transfer Value
+Wage
+
+Mathys Tel
+
+AM (L) W
+
+21
+8
+
+6'O"
+
+£7OM
+£90K p/w
+
+Mika Godts
+
+AM (L) IW
+
+21
+
+
+5'9"
+
+£57M
+£120K p/w
+
+Enzo dos Santos
+
+M(C) AM
+
+17
+B!B
+
+6'1"
+*****
+£11M
+£10K p/w
+
+Brian Madjo
+
+ST (C)
+TF
+17
+
+
+6'4"
+*****
+£53M
+£5K p/w
+
+Jakov Dedić
+
+ST (C)
+CHF
+17
+
+
+5'10"
+
+ETM
+£6.25K p/w
+
+Vitão
+
+D (C)
+BCB
+18
+
+
+6'4"
+*
+£10M
+£2.8K p/w
+
+João Pedro
+
+GK
+GK
+18
+
+
+6'7"
+
+£8.8M
+£1.4K p/w
+
+Kerim Alajbegović
+
+AM (L) IF
+
+19
+J
+
+61"
+
+£81M
+£89K p/w
+
+Jon Martín
+
+D (C)
+BCB
+20
+
+
+6'2"
+
+£43M
+£46.5K p/w
+
+Conrad Harder
+
+ST (C)
+TF
+21
+
+上
+6'1"
+★★
+£61M
+£58K p/w
+
+Babis Kostoulas
+A-
+ST (C)
+CHF
+19
+
+
+5'11"
+
+£63M
+£40K p/w
+
+Kennet Eichhorn
+(A-)
+DM
+DLP
+17
+
+
+6'2"
+
+£34M
+£49.5K p/w
+===NEXT===

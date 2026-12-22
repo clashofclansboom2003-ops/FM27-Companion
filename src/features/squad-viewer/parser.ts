@@ -1,4 +1,5 @@
 import { clean, positionText, valid } from "../player-import/model.ts";
+import { transferValuePounds } from "./transfer-value.ts";
 
 export const positions = ["GK", "D (C)", "D (R)", "D (L)", "WB (R)", "WB (L)", "DM", "M (C)", "M (L)", "M (R)", "AM (R)", "AM (C)", "AM (L)", "ST (C)"];
 const picked = [...positions.filter((p) => !p.startsWith("WB") && p !== "M (C)"), ...Array.from({ length: 9 }, (_, i) => "S" + (i + 1))];
@@ -13,7 +14,13 @@ export const fields = {
 export type Field = keyof typeof fields;
 export const columns = Object.keys(fields) as Field[];
 export type Values = Record<Field, string>;
-export type Draft = { values: Values; notes: Partial<Record<Field, string>> };
+export const shortlistFields = { bestRole: "Best Role", height: "Height", transferValue: "Transfer Value" } as const;
+export type ShortlistField = keyof typeof shortlistFields;
+export type Draft = {
+  values: Values;
+  notes: Partial<Record<Field, string>>;
+  shortlist?: Record<ShortlistField, string>;
+};
 export const empty = (): Values => ({
   name: "", picked: "", info: "", nation: "", age: "", position: "", starts: "0",
   xg: "0", xa: "0", personality: "", training: "", morale: "", ability: "", potential: "", wage: "",
@@ -200,15 +207,60 @@ function mergePair(left: Draft[], right: Draft[]) {
   return right.length - consumed.size;
 }
 
+const shortlistHeader = /^\s*(?:Inf\s+)?Player\s+Rec\s+Best Pos\s+Best Role\s+Age\s+Club\s+Nat\s+Height\s+World Reputation\s+Transfer Value\s+Wage\b/i;
+const shortlistRow = /^([\p{L}\p{M}][\p{L}\p{M} .’'\-]+)\n(?:\(?[A-F][+-]?\)?\n)?((?:GK|DM|D|WB|M|AM|ST)(?: *\( *[RCL]+ *\))?)[ \n]+([A-Z][A-Z0-9]{0,5})[ \n]+(\d{2})(?=\n| |$)/gmu;
+
+export function shortlistIssue(field: ShortlistField, value: string) {
+  if (!value) return "Missing value";
+  const validValue = field === "transferValue" ? transferValuePounds(value) !== undefined
+    : field === "height" ? valid("Height", value) : /^[A-Z][A-Z0-9]{0,5}$/.test(value);
+  return validValue ? "" : "Unusual value";
+}
+
+function readShortlist(body: string): Draft[] {
+  const text = body.normalize("NFKC").split(/\r?\n/).map((line) => line.trim().replace(/\s+/g, " "))
+    .filter(Boolean).join("\n");
+  const matches = [...text.matchAll(shortlistRow)];
+  return matches.map((match, index) => {
+    const [, name, pos, bestRole, age] = match;
+    const tail = text.slice(match.index + match[0].length, matches[index + 1]?.index);
+    const lines = tail.split("\n").map((line) => line.trim());
+    const pay = lines.map((line) => line.match(wage)?.[0]).find(Boolean) ?? "";
+    const height = lines.map((line) => line.replace(/[’′]/g, "'").replace(/[”″]/g, '"')
+      .replace(/^([3-8])([0-9]|1[01])"$/, "$1'$2\"").replace(/'O"$/i, "'0\""))
+      .find((line) => line && valid("Height", line)) ?? "";
+    const transferValue = lines.map((line) => line.replace(/(?<=[£\d])O(?=[\dKMB])/gi, "0").replace(/\s/g, ""))
+      .find((line) => transferValuePounds(line) !== undefined) ?? "";
+    return {
+      values: {
+        ...empty(), name, age, position: position(pos) || positionText(pos),
+        starts: "", xg: "", xa: "",
+        wage: pay.replace(/^£\s*/, "£").replace(/\s*p\/w$/i, " p/w"),
+      },
+      notes: {},
+      shortlist: { bestRole, height, transferValue },
+    };
+  });
+}
+
 export function parseSquad(input: string) {
   const blocks = input.split(/^\s*===NEXT===\s*$/m).filter((part) => part.trim());
   const rows: Draft[] = [];
   let unmatched = 0;
-  for (let i = 0; i < blocks.length; i += 2) {
+  for (let i = 0; i < blocks.length;) {
+    const header = blocks[i].match(shortlistHeader);
+    if (header) {
+      rows.push(...readShortlist(blocks[i].slice(header[0].length)));
+      i++;
+      continue;
+    }
     const left = read(blocks[i], false);
-    const right = blocks[i + 1] ? read(blocks[i + 1], true) : [];
+    const next = blocks[i + 1];
+    const hasRight = next && !shortlistHeader.test(next);
+    const right = hasRight ? read(next, true) : [];
     unmatched += mergePair(left, right);
     rows.push(...left);
+    i += hasRight ? 2 : 1;
   }
   return { rows, unmatched };
 }
