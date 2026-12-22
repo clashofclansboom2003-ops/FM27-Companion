@@ -270,7 +270,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
 
   return (
     <>
-      <header className="sv-heading sv:flex sv:flex-wrap sv:items-end sv:justify-between sv:gap-4">
+      <header className={`sv-heading sv:flex sv:flex-wrap sv:items-end sv:justify-between sv:gap-4 ${view === "import" ? "sv-import-heading" : ""}`}>
         <div>
           <p className="sv-kicker">{view === "import" ? "Player workspace" : "FM27 Touch"}</p>
           <h1>{view === "import" ? "Import Players" : "Squad Viewer"}</h1>
@@ -293,20 +293,19 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
 
       {(status || error) && <p className={error ? "sv-message sv-error" : "sv-message"} role={error ? "alert" : "status"}>{error || status}</p>}
 
-      {view === "import" && !review && attributePlayer === null ? <section className="sv-import-page sv:space-y-4" aria-label="Player import tools">
-        <div className="sv-import-modes" role="tablist" aria-label="Import mode">
-          <button type="button" role="tab" aria-selected={importMode === "table"} className={importMode === "table" ? "active" : ""} onClick={() => { setImportMode("table"); setError(""); setStatus(""); }}>
-            <strong>Squad / Shortlist Table</strong><small>Paste paired scrolled table text using ===NEXT===</small>
+      {view === "import" && !review && attributePlayer === null ? <section className="sv-import-page" aria-label="Player import tools">
+        <div className="sv-import-modes" role="radiogroup" aria-label="Import mode">
+          <button type="button" role="radio" aria-checked={importMode === "table"} className={importMode === "table" ? "active" : ""} onClick={() => { setImportMode("table"); setError(""); setStatus(""); }}>
+            <span className="sv-mode-title"><i aria-hidden="true"/> <strong>Squad / Shortlist Table</strong></span><small>Paste paired scrolled table text using ===NEXT===</small><em>{importMode === "table" ? "ACTIVE" : "MULTI-ROW"}</em>
           </button>
-          <button type="button" role="tab" aria-selected={importMode === "profile"} className={importMode === "profile" ? "active" : ""} onClick={() => { setImportMode("profile"); setAttributePlayer(""); setError(""); setStatus(""); }}>
-            <strong>Full Player Profile</strong><small>Paste full profile text, including the attribute values</small>
+          <button type="button" role="radio" aria-checked={importMode === "profile"} className={importMode === "profile" ? "active" : ""} onClick={() => { setImportMode("profile"); setAttributePlayer(""); setError(""); setStatus(""); }}>
+            <span className="sv-mode-title"><i aria-hidden="true"/> <strong>Full Player Profile</strong></span><small>Paste full profile text, including the attribute values</small><em>{importMode === "profile" ? "ACTIVE" : "SINGLE PLAYER"}</em>
           </button>
         </div>
-        {importMode === "table" ? <div className="sv-import sv:space-y-3">
-          <label htmlFor="sv-table-paste">Player table text</label>
-          <p className="sv-muted" id="sv-table-guide">Paste the first table view, then put ===NEXT=== on its own line before the scrolled view. Repeat for further pairs.</p>
-          <textarea id="sv-table-paste" aria-describedby="sv-table-guide" value={source} onChange={(event) => setSource(event.target.value)} rows={7} spellCheck={false} />
-          <button className="sv-button sv-primary" onClick={parse} disabled={!source.trim()}>Preview table</button>
+        {importMode === "table" ? <div className="sv-import sv-import-console">
+          <div className="sv-editor-top"><div><label htmlFor="sv-table-paste">Player table text</label><p className="sv-muted" id="sv-table-guide">Paste the first table view, then put <code>===NEXT===</code> on its own line before the scrolled view. Repeat for further pairs.</p></div><div className="sv-editor-tools"><span>{source ? source.split(/\r?\n/).length : 0} LINES · {source.length} CHARS</span><button type="button" onClick={() => setSource("Name\tPos\tAge\tClub\tNation\nEstêvão\tAM (RC)\t19\tChelsea\tBRA\nB. Šeško\tST (C)\t23\tRB Leipzig\tSVN\n===NEXT===\nCA\tPA\tValue\tWage\tContract\n70\t85-88\t£99M\t£70K p/w\t30/6/2030\n79\t86-89\t£74M\t£85K p/w\t30/6/2029")}>Load sample</button><button type="button" onClick={() => setSource("")}>Clear</button></div></div>
+          <textarea id="sv-table-paste" aria-describedby="sv-table-guide" value={source} onChange={(event) => setSource(event.target.value)} rows={11} spellCheck={false} placeholder={"Name\tPos\tAge\tClub\nEstêvão\tAM (RC)\t19\tChelsea\n===NEXT===\nValue\tWage\tContract\n£99M\t£70K p/w\t30/6/2030"} />
+          <div className="sv-editor-footer"><span>ⓘ Parsed players are staged locally before saving to your club database.</span><button className="sv-button sv-primary" onClick={parse} disabled={!source.trim()}>▦　Preview table</button></div>
         </div> : <div className="sv-import-help"><p>Paste a full player profile to extract attributes, footedness, contract, value and season figures. The preview will suggest an existing player match or let you save a new player to My Squad or Transfer Targets. You can review the calculated ratings or enter a known CA, PA, or PA range.</p></div>}
       </section> : null}
 
