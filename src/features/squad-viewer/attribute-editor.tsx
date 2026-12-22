@@ -170,7 +170,7 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
         </label>
         <PAInput label="PA override" value={paText} changed={paEdit !== undefined} ratings={ratings} onChange={setPAEdit} />
       </div>
-      {!!conflicts.length && <p className="sv-note">Multiple values found for {conflicts.join(", ")}. Check these against your screenshot.</p>}
+      {!!conflicts.length && <p className="sv-note">Multiple values found for {conflicts.join(", ")}. Check these against the source text.</p>}
       <div className="sv-attribute-foot">
         <label className="sv-picker">Preferred Foot
           <select aria-label="Preferred Foot" value={draft.preferredFoot} onChange={(event) => {

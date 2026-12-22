@@ -8,5 +8,5 @@ export default async function DatabasePage() {
   const client = await (await import("@/lib/authentication/supabase-server")).createSupabaseServerClient();
   const { data } = await client.auth.getClaims();
   if (!data?.claims.sub) redirect("/login?next=/database");
-  return <div className="page"><SiteHeader showBack/><main className="page__main"><PlayerDatabase key={data.claims.sub} storageKey={`fm27-viewer-v1:${data.claims.sub}`}/></main><SiteFooter/></div>;
+  return <div className="page"><SiteHeader showBack activeAppTab="database"/><main className="page__main"><PlayerDatabase key={data.claims.sub} storageKey={`fm27-viewer-v1:${data.claims.sub}`}/></main><SiteFooter/></div>;
 }

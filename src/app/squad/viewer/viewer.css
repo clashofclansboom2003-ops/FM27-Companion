@@ -183,3 +183,12 @@
 .sv-profile-details dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 
 .sv-pa-error { color: #ffb4a9; }
+.sv-import-page { display: grid; gap: 14px; }
+.sv-import-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sv-import-modes button { display: grid; gap: 5px; padding: 15px 16px; text-align: left; border: 1px solid var(--sv-border); border-radius: 8px; background: var(--panel); min-height: 72px; }
+.sv-import-modes button strong { font-size: 14px; }
+.sv-import-modes button small { font-size: 12px; color: var(--muted); }
+.sv-import-modes button.active { border-color: var(--mint); box-shadow: inset 3px 0 var(--mint); background: #14251f; }
+.sv-import-help { padding: 12px 14px; color: var(--muted); border: 1px solid var(--sv-border); border-radius: 7px; background: var(--sv-soft); font-size: 13px; }
+.sv-empty a { display: inline-block; margin-left: 5px; color: var(--mint); font-weight: 800; text-decoration: underline; }
+@media (max-width: 600px) { .sv-import-modes { grid-template-columns: 1fr; } }

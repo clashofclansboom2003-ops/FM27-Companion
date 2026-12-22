@@ -96,6 +96,10 @@ svg {
   min-height: 78px;
   border-bottom: 1px solid var(--line);
 }
+.app-nav { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.app-nav a { min-height: 40px; display: inline-flex; align-items: center; padding: 0 11px; border: 1px solid transparent; border-radius: 6px; color: #b1bdd1; white-space: nowrap; font-size: 13px; font-weight: 750; }
+.app-nav a:hover, .app-nav a[aria-current="page"] { color: #f8faff; background: #151f32; border-color: var(--line); }
+.app-nav a[aria-current="page"] { box-shadow: inset 0 -2px var(--mint); }
 .brand {
   font-weight: 900;
   font-size: 24px;
@@ -571,7 +575,11 @@ h1 {
 @media (max-width: 740px) {
   .site-header {
     min-height: 66px;
+    flex-wrap: wrap;
+    padding-block: 8px;
   }
+  .app-nav { order: 3; width: 100%; justify-content: space-between; overflow-x: auto; }
+  .app-nav a { min-height: 36px; font-size: 12px; padding-inline: 9px; }
   .header-note,
   .signout__label {
     display: none;

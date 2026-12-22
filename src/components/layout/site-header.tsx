@@ -5,11 +5,13 @@ type SiteHeaderProps = {
   showBack?: boolean;
   /** Show the Sign out button. Turned off on the sign-in page itself. */
   showSignOut?: boolean;
+  activeAppTab?: "squad" | "targets" | "database" | "import";
 };
 
 export default function SiteHeader({
   showBack = false,
   showSignOut = true,
+  activeAppTab,
 }: SiteHeaderProps) {
   return (
     <header className="site-header">
@@ -33,6 +35,13 @@ export default function SiteHeader({
           FM27 <b>Space</b>
         </span>
       </Link>
+
+      {showSignOut && <nav className="app-nav" aria-label="Player tools">
+        <Link href="/squad/viewer" aria-current={activeAppTab === "squad" ? "page" : undefined}>Squad Viewer</Link>
+        <Link href="/squad/viewer?tab=targets" aria-current={activeAppTab === "targets" ? "page" : undefined}>Transfer Targets</Link>
+        <Link href="/database" aria-current={activeAppTab === "database" ? "page" : undefined}>Player Database</Link>
+        <Link href="/import" aria-current={activeAppTab === "import" ? "page" : undefined}>Import</Link>
+      </nav>}
 
       <div className="header-actions">
         {showBack ? (
