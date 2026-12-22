@@ -718,3 +718,13 @@ h1 {
     animation: none !important;
   }
 }
+
+.fm-player-stars { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-block: 12px; }
+.fm-star-picker { display: grid; justify-items: start; gap: 4px; }
+.fm-star-picker > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.fm-star-picker label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.fm-star-picker select { min-height: 36px; border: 1px solid var(--line); border-radius: 5px; background: var(--base); color: inherit; }
+.fm-star-strip { display: inline-flex; color: #738099; font: 22px/1.25 sans-serif; white-space: nowrap; }
+.fm-star-strip > span { position: relative; }
+.fm-star-strip i { position: absolute; inset: 0; color: #f4f7fc; font-style: normal; }
+.fm-star-strip i:last-child { color: #ffd66c; }

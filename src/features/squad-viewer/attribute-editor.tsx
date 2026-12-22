@@ -7,18 +7,22 @@ import { paOverrideIssue, playerRatings } from "./ratings";
 import { empty, issue, type Values } from "./parser";
 import { isFullProfile, matchProfile, parseFullProfile, profileFields, type ProfileDetails, type ProfileField } from "./full-profile";
 import { profileValues } from "./profile-values";
+import { readStars, withStars, type StarRatings } from "./stars";
+import { PlayerStarPicker } from "./star-picker";
+import { detectProfileStars } from "./star-detector";
 import PAInput from "./pa-input";
 import PlayerAttributesGrid from "@/components/player-attributes-grid";
 
 export type ProfileList = "squad" | "targets";
-export type ProfileTarget = { id: string; list: ProfileList; values: Values; profile?: AttributeProfile; details?: ProfileDetails; paOverride?: number };
-export type RatingEdits = { paOverride?: number | null; potential?: string };
+export type ProfileTarget = StarRatings & { id: string; list: ProfileList; values: Values; profile?: AttributeProfile; details?: ProfileDetails; paOverride?: number };
+export type RatingEdits = { paOverride?: number | null; stars?: StarRatings };
 const listLabels = { squad: "My Squad", targets: "Transfer Targets" };
 
-export default function AttributeEditor({ initial, players, list, onSave, onCancel }: {
+export default function AttributeEditor({ initial, players, list, allowScreenshot = false, onSave, onCancel }: {
   initial?: ProfileTarget;
   players: ProfileTarget[];
   list: ProfileList;
+  allowScreenshot?: boolean;
   onSave: (profile: AttributeProfile, details: ProfileDetails | undefined, target: string, destination: ProfileList, ratings: RatingEdits) => void;
   onCancel: () => void;
 }) {
@@ -31,14 +35,33 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
   const [target, setTarget] = useState(initial?.id ?? "");
   const [destination, setDestination] = useState(list);
   const [paEdit, setPAEdit] = useState<string>();
-  const [potentialEdit, setPotentialEdit] = useState<string>();
+  const [starEdits, setStarEdits] = useState<StarRatings>();
+  const [scanStatus, setScanStatus] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const scanId = useRef(0);
+  async function scan(file: File) {
+    const id = ++scanId.current;
+    setScanning(true);
+    setScanStatus("Reading stars…");
+    try {
+      const result = await detectProfileStars(file);
+      if (id !== scanId.current) return;
+      setStarEdits(result);
+      setScanStatus("Stars read. Check the gold and white values before saving.");
+    } catch {
+      if (id === scanId.current) setScanStatus("Could not read the stars. Try a full iPad profile screenshot or enter them by hand.");
+    } finally {
+      if (id === scanId.current) setScanning(false);
+    }
+  }
   const [draft, setDraft] = useState<AttributeProfile>(initial?.profile ?? { attributes: {}, preferredFoot: "", weakFoot: "" });
   const [conflicts, setConflicts] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const matching = matchProfile(details, players);
   const player = players.find(({ id }) => id === target);
   const base = full ? profileValues(player?.values ?? empty(), details) : player?.values ?? empty();
-  const values = { ...base, potential: potentialEdit ?? base.potential };
+  const stars = starEdits ?? readStars(base, player);
+  const { values } = withStars({ values: base }, stars);
   const paText = paEdit ?? String(player?.paOverride ?? "");
   const reviewDetails = full ? { ...player?.details, ...details } : player?.details;
   const reviewProfile = full && player?.profile ? {
@@ -51,14 +74,13 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
   const validCount = selected.filter((name) => attributeValue(draft.attributes[name] ?? "")).length;
   const invalid = Object.values(draft.attributes).some((value) => value !== "" && !attributeValue(value));
   const ratings = playerRatings(values, reviewProfile, {
-    details: reviewDetails, paOverride: paText ? Number(paText) : undefined,
+    details: reviewDetails, ...stars, paOverride: paText ? Number(paText) : undefined,
   });
   const invalidPA = paEdit !== undefined && !!paOverrideIssue(paText, ratings.ca);
 
   function chooseTarget(id: string) {
     setTarget(id);
     setPAEdit(undefined);
-    setPotentialEdit(undefined);
   }
 
   function preview() {
@@ -102,7 +124,7 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
     try {
       onSave(normalizeProfile({ ...draft, attributes }), full ? details : undefined, target, destination, {
         paOverride: paEdit === undefined ? undefined : paEdit ? Number(paEdit) : null,
-        potential: potentialEdit,
+        stars: starEdits,
       });
     } catch {
       setMessage("Check the highlighted fields before saving.");
@@ -120,6 +142,16 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
         <p className="sv-muted" id="sv-attribute-guide">Paste text from a full FM27 Touch player profile or the Attributes screen, then review the fields below.</p>
         <textarea id="sv-attributes" aria-describedby="sv-attribute-guide" rows={5} spellCheck={false}
           value={text} onChange={(event) => setText(event.target.value)} />
+        {allowScreenshot && <div>
+          <label className="sv-button sv-file">Attach Screenshot to Auto-Read Stars
+            <input type="file" accept="image/*" onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void scan(file);
+            }} />
+          </label>
+          <p className="sv-muted" role="status">{scanStatus || "The screenshot stays in this browser."}</p>
+        </div>}
         <button className="sv-button" disabled={!text.trim()} onClick={preview}>Preview attributes</button>
         {message && <p role="status">{message}</p>}
       </div>
@@ -160,15 +192,7 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
           : <p className="sv-muted">{values.position ? "CA stays estimated while any required rating is missing." : "Set the player’s primary position to calculate CA."}</p>}
       </div>
       <div className="sv-attribute-foot">
-        <label className="sv-picker">Potential stars
-          <select aria-label="Potential stars" value={values.potential ? String(Number(values.potential)) : ""}
-            onChange={(event) => setPotentialEdit(event.target.value)}>
-            <option value="">Unknown</option>
-            {Array.from({ length: 11 }, (_, index) => index / 2).map((stars) =>
-              <option key={stars} value={stars}>{stars.toFixed(1)} ★</option>)}
-          </select>
-          <small className="sv-muted">Include white half-stars in the total.</small>
-        </label>
+        <PlayerStarPicker stars={stars} onChange={setStarEdits} />
         <PAInput label="PA override" value={paText} changed={paEdit !== undefined} ratings={ratings} onChange={setPAEdit} />
       </div>
       {!!conflicts.length && <p className="sv-note">Multiple values found for {conflicts.join(", ")}. Check these against the source text.</p>}
@@ -205,8 +229,8 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
         }} />
       <div className="sv:flex sv:flex-wrap sv:gap-2">
         <button className="sv-button sv-primary" onClick={save}
-          disabled={invalid || invalidPA || (!!draft.weakFoot && weakerFoot(draft.weakFoot) === undefined) || !!conflicts.length ||
-            (!full && !validCount && !draft.preferredFoot && !draft.weakFoot && !initial?.profile && paEdit === undefined && potentialEdit === undefined) ||
+          disabled={scanning || invalid || invalidPA || (!!draft.weakFoot && weakerFoot(draft.weakFoot) === undefined) || !!conflicts.length ||
+            (!full && !validCount && !draft.preferredFoot && !draft.weakFoot && !initial?.profile && paEdit === undefined && starEdits === undefined) ||
             !target || (target === "new" && !!issue("name", details.fullName?.trim() ?? ""))}>
           Save attributes
         </button>

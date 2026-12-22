@@ -9,13 +9,15 @@ import AttributeEditor, { type ProfileTarget, type RatingEdits } from "./attribu
 import { normalizeDetails, type ProfileDetails } from "./full-profile";
 import { profileValues } from "./profile-values";
 import { normalizeProfile, type AttributeProfile } from "./attribute-profile";
+import { readStars, withStars } from "./stars";
+import { StarPicker, StarStrip } from "./star-picker";
 import PAInput from "./pa-input";
 import { paOverrideIssue, playerRatings, ratingFields, ratingLabels, type PlayerRatings, type RatingField } from "./ratings";
 
 type List = "squad" | "targets";
 type Tab = List | "compare";
 type Player = ProfileTarget;
-type Review = { rows: (Draft & { paEdit?: string })[]; list: List; id?: string };
+type Review = { rows: (Draft & { paEdit?: string; potentialWhite?: number })[]; list: List; id?: string };
 const labels: Record<Tab, string> = { squad: "My Squad", targets: "Transfer Targets", compare: "Compare" };
 const numeric = new Set<Field>(["age", "starts", "xg", "xa", "training", "ability", "potential", "wage"]);
 type SortField = Field | RatingField;
@@ -28,7 +30,7 @@ function RatingBadge({ field, ratings }: { field: RatingField; ratings?: PlayerR
   const estimatedCA = field === "ca" && !ratings.calculated;
   const title = field === "ca"
     ? (estimatedCA ? "Estimated from available Ability stars, wage and training" : ["Calculated RCA", ...ratings.assumptions].join(" "))
-    : field === "pa" ? (ratings.paSource === "manual" ? "Manual potential ability" : "Estimated potential ability") : "PA minus CA";
+    : field === "pa" ? (ratings.paSource === "manual" ? "Manual potential ability" : ratings.paFloor !== null && ratings.paCeiling !== ratings.paFloor ? `Estimated potential ability · scouting range ${ratings.paFloor}–${ratings.paCeiling}` : "Estimated potential ability") : "PA minus CA";
   return <span className={`sv-rating sv-rating-${field}`} title={title}>
     {field === "gap" ? "+" : ""}{value}{estimatedCA && <small>Est.</small>}{field === "pa" && ratings.paSource === "manual" && <small>Manual</small>}
   </span>;
@@ -48,34 +50,19 @@ function decode(value: string): Player[] {
     seen.add(player.id);
     return {
       id: player.id, list: player.list, values: player.values, paOverride: player.paOverride,
+      ...readStars(player.values, player),
       profile: player.profile === undefined ? undefined : normalizeProfile(player.profile),
       details: player.details === undefined ? undefined : normalizeDetails(player.details),
     };
   });
 }
 
-function Stars({ value, label, onChange }: { value: string; label: string; onChange: (value: string) => void }) {
-  const icons = [1, 2, 3, 4, 5].map((star) => <span key={star}>★</span>);
-  const fill = issue("ability", value) ? 0 : Number(value) * 20;
-  return (
-    <div className="sv-stars">
-      <span className="sv-starfill" aria-hidden="true">
-        <span>{icons}</span><span style={{ clipPath: `inset(0 ${100 - fill}% 0 0)` }}>{icons}</span>
-      </span>
-      <div className="sv-starbuttons">
-        {Array.from({ length: 10 }, (_, i) => (i + 1) / 2).map((star) => (
-          <button type="button" key={star} title={`${star} stars`} aria-label={`${label} ${star} stars`}
-            aria-pressed={value !== "" && +value === star} onClick={() => onChange(String(star))} />
-        ))}
-      </div>
-      <button type="button" className="sv-button" onClick={() => onChange("")} aria-label={`Clear ${label}`}>
-        {value ? `${value} ★` : "Unset"} ×
-      </button>
-    </div>
-  );
-}
-
-function show(field: Field, value: string) {
+function show(field: Field, value: string, player?: Player) {
+  if (player && (field === "ability" || field === "potential")) {
+    const stars = readStars(player.values, player);
+    return field === "ability" ? <StarStrip gold={stars.abilityGold} /> :
+      <StarStrip gold={stars.potentialGold} white={stars.potentialWhite} />;
+  }
   return value ? (field === "ability" || field === "potential" ? `${value} ★` : value) : "—";
 }
 
@@ -149,9 +136,12 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
   const missingName = review?.rows.some((row) => !!issue("name", row.values.name));
 
   const reviewPlayer = review?.id ? players.find(({ id }) => id === review.id) : undefined;
+  const reviewStars = (row: Review["rows"][number]) => readStars(row.values, {
+    potentialWhite: row.potentialWhite ?? reviewPlayer?.potentialWhite,
+  });
   const reviewScores = review?.rows.map((row) => {
     const paOverride = row.paEdit === undefined ? reviewPlayer?.paOverride : row.paEdit ? Number(row.paEdit) : undefined;
-    return playerRatings(row.values, reviewPlayer?.profile, { details: reviewPlayer?.details, paOverride });
+    return playerRatings(row.values, reviewPlayer?.profile, { details: reviewPlayer?.details, paOverride, ...reviewStars(row) });
   }) ?? [];
   const invalidReviewPA = review?.rows.some((row, index) =>
     row.paEdit !== undefined && !!paOverrideIssue(row.paEdit, reviewScores[index].ca));
@@ -200,9 +190,10 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
 
   function save() {
     if (!review || !ready || missingName || invalidReviewPA || !review.rows.length || (warningCount && !accept)) return;
-    const additions = review.rows.map(({ values, paEdit }) => ({
-      id: review.id ?? crypto.randomUUID(), list: review.list, values,
-      ...(paEdit !== undefined && { paOverride: paEdit ? Number(paEdit) : undefined }),
+    const additions = review.rows.map((row) => ({
+      ...reviewStars(row),
+      id: review.id ?? crypto.randomUUID(), list: review.list, values: row.values,
+      ...(row.paEdit !== undefined && { paOverride: row.paEdit ? Number(row.paEdit) : undefined }),
     }));
     if (persist((current) => review.id
       ? current.map((player) => player.id === review.id ? { ...player, ...additions[0] } : player)
@@ -221,11 +212,10 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
     const id = newPlayer ? crypto.randomUUID() : target;
     const savedList = currentTarget?.list ?? destination;
     const name = profileValues(currentTarget?.values ?? empty(), details ?? {}).name;
-    const applyRatings = (player: Player): Player => ({
+    const applyRatings = (player: Player): Player => withStars({
       ...player,
-      values: ratingEdits.potential === undefined ? player.values : { ...player.values, potential: ratingEdits.potential },
       paOverride: ratingEdits.paOverride === undefined ? player.paOverride : ratingEdits.paOverride ?? undefined,
-    });
+    }, ratingEdits.stars ?? readStars(player.values, player));
     if (persist((current) => {
       if (newPlayer) return [...current, applyRatings({ id, list: savedList, values: profileValues(empty(), details ?? {}), profile, details })];
       if (!current.some((player) => player.id === id)) throw new Error("Player missing");
@@ -324,7 +314,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
       </section> : null}
 
       {attributePlayer !== null ? <AttributeEditor key={attributePlayer} initial={editing} players={players} list={list}
-        onSave={saveAttributes} onCancel={() => setAttributePlayer(null)} /> : review ? (
+        allowScreenshot={view === "import"} onSave={saveAttributes} onCancel={() => setAttributePlayer(null)} /> : review ? (
         <section className="sv-panel sv:space-y-4" aria-labelledby="review-title">
           <div className="sv:flex sv:flex-wrap sv:items-end sv:justify-between sv:gap-3">
             <div><h2 id="review-title">Review players</h2><p className="sv-muted">{review.rows.length} rows · {warningCount} fields to check</p></div>
@@ -334,7 +324,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
               </select>
             </label>
           </div>
-          {!!warningCount && <p className="sv-note">Check yellow fields before saving. Set Ability and Potential using half-stars. Include any white half-stars in Potential.</p>}
+          {!!warningCount && <p className="sv-note">Check yellow fields before saving. Set Ability and Potential using half-stars. Enter gold and white Potential stars separately.</p>}
           <div className="sv-scroll" tabIndex={0} aria-label="Editable preview table">
             <table className="sv-table sv-review">
               <thead><tr>{columns.map((field) => <th scope="col" key={field}>{fields[field]}</th>)}<th scope="col">PA override</th>{!review.id && <th scope="col">Row actions</th>}</tr></thead>
@@ -345,7 +335,15 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
                     const label = `${row.values.name || `Row ${index + 1}`} ${fields[field]}`;
                     return <td key={field} data-field={field} className={warning ? "sv-warning" : undefined}>
                       {field === "ability" || field === "potential" ?
-                        <Stars value={row.values[field]} label={label} onChange={(value) => edit(index, field, value)} /> :
+                        <StarPicker label={label}
+                          gold={field === "ability" ? reviewStars(row).abilityGold : reviewStars(row).potentialGold}
+                          white={field === "potential" ? reviewStars(row).potentialWhite : undefined}
+                          onChange={(gold, white) => {
+                            edit(index, field, String(gold ?? ""));
+                            if (field === "potential") setReview((current) => current && ({
+                              ...current, rows: current.rows.map((item, i) => i === index ? { ...item, potentialWhite: white } : item),
+                            }));
+                          }} /> :
                         <input aria-label={label} value={row.values[field]} maxLength={150}
                           inputMode={numeric.has(field) && field !== "wage" ? "decimal" : undefined}
                           onChange={(event) => edit(index, field, event.target.value)} />}
@@ -398,7 +396,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
                   {comparisonColumns.map((player, index) => <td key={index}><RatingBadge field={field} ratings={player && scores.get(player.id)} /></td>)}
                 </tr>)}
                 {columns.filter((field) => field !== "name").map((field) => <tr key={field}>
-                  <th scope="row">{fields[field]}</th>{comparisonColumns.map((player, index) => <td key={index}>{show(field, player?.values[field] ?? "")}</td>)}
+                  <th scope="row">{fields[field]}</th>{comparisonColumns.map((player, index) => <td key={index}>{show(field, player?.values[field] ?? "", player)}</td>)}
                 </tr>)}
               </tbody>
             </table></div>
@@ -452,7 +450,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
                         <button className="sv-attribute-action" aria-label={`Paste Player Attributes for ${player.values.name}`}
                           onClick={() => { setError(""); setStatus(""); setAttributePlayer(player.id); }}>Paste attributes</button>
                       </div>
-                    : isRating(field) ? <RatingBadge field={field} ratings={scores.get(player.id)} /> : field === "position" && player.details?.positions ? player.details.positions : show(field, player.values[field])}</td>)}
+                    : isRating(field) ? <RatingBadge field={field} ratings={scores.get(player.id)} /> : field === "position" && player.details?.positions ? player.details.positions : show(field, player.values[field], player)}</td>)}
                   <td><button className="sv-button sv-compare" aria-label={`Compare ${player.values.name}`} aria-pressed={compare.includes(player.id)} onClick={() => selectPlayer(player.id)}>
                     {compare.includes(player.id) ? "✓" : "+"}
                   </button></td>
