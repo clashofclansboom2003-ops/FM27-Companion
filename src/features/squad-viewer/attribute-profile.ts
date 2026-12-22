@@ -150,11 +150,13 @@ export function pairAttributeBlocks(lines: string[], conflicts = new Set<string>
     }
     if (stackEnd < 0) continue;
     const stack = paired.slice(stackStart, stackEnd);
-    // Live Text sometimes adds a small stray number before the complete number
-    // column. Other count mismatches are ambiguous; leave the group for review.
-    const values = stack.length === names.length ? stack :
-      stack.length === names.length + 1 && /^\d+$/.test(stack[0]) && Number(stack[0]) <= 7
-        ? stack.slice(1) : [];
+    const extra = stack.length - names.length;
+    // Live Text can read the yellow markers as a run of 7s before a
+    // complete column. Keep mixed prefixes and longer runs for review.
+    const singleMarker = extra === 1 && /^[1-7]$/.test(stack[0]);
+    const repeatedMarkers = extra === 3 && stack.slice(0, extra).every((value) => value === "7") &&
+      stack[extra] !== "7";
+    const values = extra === 0 || singleMarker || repeatedMarkers ? stack.slice(extra) : [];
     if (!values.length) {
       names.forEach((name) => conflicts.add(name));
       continue;

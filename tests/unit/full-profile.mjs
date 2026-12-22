@@ -290,6 +290,19 @@ Strength
   });
 });
 
+test("Lavia's full Apple extraction reads all Mental ratings after three stray markers", () => {
+  const raw = readFileSync(new URL("../fixtures/lavia-apple-vision.txt", import.meta.url), "utf8");
+  const expected = {
+    Aggression: "15", Anticipation: "14", Bravery: "12", Composure: "16",
+    Concentration: "12", Decisions: "14", Determination: "16", Flair: "14",
+    Leadership: "12", "Off The Ball": "14", Positioning: "12", Teamwork: "16",
+    Vision: "15", "Work Rate": "16",
+  };
+  const { profile, conflicts } = parseFullProfile(raw);
+  assert.deepEqual(Object.fromEntries(Object.keys(expected).map((name) => [name, profile.attributes[name]])), expected);
+  assert.deepEqual(conflicts, []);
+});
+
 test("Apple Live Text leaves an overlong detached value block for manual review", () => {
   const text = `Mental
 Aggression
