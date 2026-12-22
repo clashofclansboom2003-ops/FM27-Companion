@@ -34,6 +34,7 @@ const potentialTiers = [
 const reputationWeights: Record<string, number> = {
   worldwide: 1, continental: 0.8, national: 0.55, regional: 0.3, local: 0.15, obscure: 0,
 };
+const maturityAge = 27;
 const unitInterval = (value: number) => Math.max(0, Math.min(1, value));
 
 const developmentBonus: Record<string, number> = {
@@ -46,14 +47,14 @@ export function estimatePotential(ca: number | null, values: Values, details?: P
   const age = number("age", values.age) ?? number("age", details?.age ?? "");
   if (ca === null) return null;
   const { abilityGold, potentialGold, potentialWhite } = readStars(values, saved);
-  const youth = age === null ? 0.5 : unitInterval((27 - age) / 11);
+  const youth = age === null ? 0.5 : unitInterval((maturityAge - age) / 11);
   if (potentialGold === undefined) {
     if (age === null) return null;
     const estimate = clampAbility(ca + 24 * youth);
     return { floor: null, ceiling: null, estimate };
   }
   const total = potentialGold + potentialWhite;
-  if (age !== null && age >= 25 && abilityGold !== undefined && total <= abilityGold) {
+  if (age !== null && age >= maturityAge && abilityGold !== undefined && total <= abilityGold) {
     return { floor: ca, ceiling: ca, estimate: ca };
   }
 

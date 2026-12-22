@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { abilityDraftIssue, applyAbilityDraft, potentialInput } from "../../src/features/squad-viewer/ability-input.ts";
 import { empty } from "../../src/features/squad-viewer/parser.ts";
-import { playerRatings, ratingRange } from "../../src/features/squad-viewer/ratings.ts";
+import { estimatePotential, playerRatings, ratingRange } from "../../src/features/squad-viewer/ratings.ts";
 
 test("potential tiers reflect current ability, age, transfer value and reputation", () => {
   const values = { ...empty(), age: "19", ability: "3.5" };
@@ -21,7 +21,7 @@ test("only elite young prospects can exceed the normal five-star tier", () => {
   const options = { details: { transferValue: "£200M", reputation: "Worldwide" } };
   const young = playerRatings({ ...values, age: "20" }, undefined, options);
   const adult = playerRatings({ ...values, age: "21" }, undefined, options);
-  const peaked = playerRatings({ ...values, age: "25" }, undefined, options);
+  const peaked = playerRatings({ ...values, age: "27" }, undefined, options);
   assert.ok(young.ca >= 160 && young.pa >= 191 && young.pa <= 195);
   assert.ok(adult.pa <= 190);
   assert.equal(peaked.pa, peaked.ca);
@@ -183,4 +183,28 @@ test("manual player fields survive version-1 storage and update the inputs used 
   assert.equal(playerRatings(saved.values, saved.profile, saved).pa, 162);
   assert.equal(applyProfileDraft(saved, { transferValue: "", wage: "" }).details.transferValue, undefined);
   assert.equal(applyProfileDraft(saved, { wage: "" }).values.wage, "");
+});
+
+test("a 26-year-old with matching gold stars can have upside before the age-27 maturity cutoff", async () => {
+  const { rcaWeights } = await import("../../src/features/player-ratings/rca.ts");
+  const values = { ...empty(), age: "26", position: "D (C)", wage: "£96K p/w", ability: "4", potential: "4" };
+  const options = { details: { transferValue: "£88M" } };
+  const at146 = estimatePotential(146, values, options.details);
+  assert.ok(at146.estimate > 146);
+  assert.deepEqual(estimatePotential(146, { ...values, age: "27" }, options.details),
+    { floor: 146, ceiling: 146, estimate: 146 });
+  const attributes = Object.fromEntries(Object.keys(rcaWeights).map((name) => [name, "13"]));
+  for (const profile of [undefined, { attributes: { Pace: "13" }, weakFoot: "", preferredFoot: "" },
+    { attributes, weakFoot: "", preferredFoot: "" }]) {
+    const rate = (age, extra = {}) => playerRatings({ ...values, age }, profile, { ...options, ...extra });
+    const adult = rate("26");
+    const mature = rate("27");
+    assert.ok(adult.pa > adult.ca);
+    assert.equal(adult.paFloor, adult.paCeiling);
+    assert.equal(mature.pa, mature.ca);
+    assert.ok(rate("26", { potentialWhite: .5 }).paCeiling > adult.paCeiling);
+    assert.ok(rate("21", { potentialWhite: .5 }).paCeiling > rate("26", { potentialWhite: .5 }).paCeiling);
+    assert.ok(rate("19", { potentialWhite: .5 }).paCeiling >= rate("21", { potentialWhite: .5 }).paCeiling);
+    assert.ok(rate("26", { details: { transferValue: "£8M" } }).pa < adult.pa);
+  }
 });

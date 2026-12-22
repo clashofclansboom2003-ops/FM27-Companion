@@ -197,3 +197,35 @@ test("Reece James uses both listed positions in the RCA benchmark", () => {
   assert.equal(ratings.pa, ratings.ca);
   assert.equal(ratings.gap, 0);
 });
+
+test("profile import retains labelled attributes without headings and leaves unread values unknown", async () => {
+  const { decodePlayers } = await import("../../src/features/squad-viewer/player-storage.ts");
+  const { details, profile } = parseFullProfile(
+    "M. Lacroix\nD (C) 26 y/o\nChelsea · Regular Starter\n£88M £96K p/w\n" +
+    "Marking:15 | Tackling:14 | Pace:16\nHeading —\nStrength 17");
+  const values = profileValues({ ...empty(), ability: "4", potential: "4" }, details);
+  const [saved] = decodePlayers(JSON.stringify({ version: 1, players: [{ id: "one", list: "squad", values, details, profile }] }));
+  assert.deepEqual(saved.profile.attributes, { Marking: "15", Tackling: "14", Pace: "16", Strength: "17" });
+  assert.equal(saved.values.ability, "4");
+  assert.equal(saved.values.potential, "4");
+  assert.equal(playerRatings(saved.values, saved.profile, saved).calculated, false);
+});
+
+test("detached values retain their alignment when a slot is explicitly unknown", () => {
+  assert.deepEqual(parseAttributes("Marking\nTackling\nHeading\n14\n—\n16").profile.attributes,
+    { Marking: "14", Heading: "16" });
+  assert.deepEqual(parseAttributes("Marking\nTackling\nHeading\n14\n16").profile.attributes, {});
+});
+
+test("version-1 records recover canonical attributes and keep legacy stars despite unread fields", async () => {
+  const { decodePlayers } = await import("../../src/features/squad-viewer/player-storage.ts");
+  const [saved] = decodePlayers(JSON.stringify({ version: 1, players: [{
+    id: "keeper", list: "targets", values: { ...empty(), name: "Example Keeper", ability: "2.5", potential: "3.5" },
+    profile: { attributes: { "free kicks": " 12 ", "Command of the Area": "16", Pace: "", Stamina: "—", Reflexes: "13" } },
+    potentialWhite: 1,
+  }] }));
+  assert.deepEqual(saved.profile.attributes, { "Free Kick Taking": "12", "Command Of Area": "16", Reflexes: "13" });
+  assert.equal(saved.values.ability, "2.5");
+  assert.equal(saved.values.potential, "3.5");
+  assert.equal(saved.potentialWhite, 1);
+});

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { attributeValue, footRatings, weakerFoot } from "../player-ratings/rca";
-import { attributeSections, normalizeProfile, parseAttributes, type AttributeProfile } from "./attribute-profile";
+import { displayedAttributeSections, normalizeProfile, parseAttributes, type AttributeProfile } from "./attribute-profile";
 import { playerRatings } from "./ratings";
 import { empty, issue } from "./parser";
 import { isFullProfile, matchProfile, parseFullProfile, profileFields, type ProfileDetails, type ProfileField } from "./full-profile";
@@ -10,6 +10,7 @@ import { profileValues } from "./profile-values";
 import { readStars, withStars, type StarRatings } from "./stars";
 import { PlayerStarPicker } from "./star-picker";
 import { detectProfileStars } from "./star-detector";
+import { readProfileImage } from "./profile-ocr";
 import AbilityInput from "./ability-fields";
 import { abilityDraftIssue, applyAbilityDraft, type AbilityDraft } from "./ability-input";
 import PlayerAttributesGrid from "@/components/player-attributes-grid";
@@ -47,17 +48,19 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
   async function scan(file: File) {
     const id = ++scanId.current;
     setScanning(true);
-    setScanStatus("Reading stars…");
-    try {
-      const result = await detectProfileStars(file);
-      if (id !== scanId.current) return;
-      setStarEdits(result);
-      setScanStatus("Stars read. Check the gold and white values before saving.");
-    } catch {
-      if (id === scanId.current) setScanStatus("Could not read the stars. Try a full iPad profile screenshot or enter them by hand.");
-    } finally {
-      if (id === scanId.current) setScanning(false);
-    }
+    setScanStatus("Reading the profile and stars…");
+    const [image, stars] = await Promise.allSettled([readProfileImage(file), detectProfileStars(file)]);
+    if (id !== scanId.current) return;
+    const parsed = image.status === "fulfilled" && preview(image.value);
+    if (image.status === "fulfilled" && image.value.trim()) setText(image.value);
+    if (stars.status === "fulfilled") setStarEdits(stars.value);
+    setScanStatus([
+      parsed ? "Profile text read. Check the extracted details and attributes."
+        : "Could not read the profile. Paste the text or fill in the attributes by hand.",
+      stars.status === "fulfilled" ? "Check the gold and white stars before saving."
+        : "Could not read the stars confidently. Check them by hand.",
+    ].join(" "));
+    setScanning(false);
   }
   const [draft, setDraft] = useState<AttributeProfile>(initial?.profile ?? { attributes: {}, preferredFoot: "", weakFoot: "" });
   const [conflicts, setConflicts] = useState<string[]>([]);
@@ -77,8 +80,7 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
     preferredFoot: draft.preferredFoot || player.profile.preferredFoot,
     weakFoot: draft.weakFoot || player.profile.weakFoot,
   } : draft;
-  const sections = attributeSections(values.position, draft);
-  const selected = sections.slice(0, 3).flat().filter((name) => values.position !== "GK" || name !== "Heading");
+  const selected = displayedAttributeSections(values.position).flat();
   const validCount = selected.filter((name) => attributeValue(draft.attributes[name] ?? "")).length;
   const invalid = Object.values(draft.attributes).some((value) => value !== "" && !attributeValue(value));
   const ratings = playerRatings(values, reviewProfile, {
@@ -90,12 +92,12 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
     setTarget(id);
   }
 
-  function preview() {
+  function preview(text: string) {
     if (isFullProfile(text) || !initial || full) {
       const result = parseFullProfile(text);
       if (!Object.keys(result.details).length && !Object.keys(result.profile.attributes).length) {
         setMessage("No player profile found. Copy the text from the full player profile and try again.");
-        return;
+        return false;
       }
       const candidates = matchProfile(result.details, players);
       setDetails(result.details);
@@ -103,17 +105,18 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
       setAbilityDraft(result.ability);
       setDraft(result.profile);
       setConflicts(result.conflicts);
-      chooseTarget(candidates.length === 1 ? candidates[0].id : result.details.fullName ? (candidates.length ? "" : "new") : "");
+      chooseTarget(candidates.length === 1 ? candidates[0].id
+        : candidates.length ? "" : result.details.fullName ? "new" : initial?.id ?? "new");
       setFull(true);
       setMessage("Review the profile and confirm where to save it.");
-      return;
+      return true;
     }
 
     const result = parseAttributes(text);
     const count = Object.keys(result.profile.attributes).length;
     if (!count && !result.profile.preferredFoot && !result.profile.weakFoot && !result.conflicts.length) {
       setMessage("No labelled attributes found. Paste the names and numbers from the Attributes screen.");
-      return;
+      return false;
     }
     setDraft({
       preferredFoot: result.profile.preferredFoot || (result.conflicts.includes("Preferred Foot") ? "" : draft.preferredFoot),
@@ -126,6 +129,7 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
     });
     setConflicts(result.conflicts);
     setMessage(`Read ${count} ${count === 1 ? "attribute" : "attributes"}. Check the values before saving.`);
+    return true;
   }
 
   function save() {
@@ -153,7 +157,7 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
         <textarea id="sv-attributes" aria-describedby="sv-attribute-guide" rows={5} spellCheck={false}
           value={text} onChange={(event) => setText(event.target.value)} />
         {allowScreenshot && <div>
-          <label className="sv-button sv-file">Attach Screenshot to Auto-Read Stars
+          <label className="sv-button sv-file">Attach Player Screenshot
             <input type="file" accept="image/*" onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = "";
@@ -162,7 +166,7 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
           </label>
           <p className="sv-muted" role="status">{scanStatus || "The screenshot stays in this browser."}</p>
         </div>}
-        <button className="sv-button" disabled={!text.trim()} onClick={preview}>Preview attributes</button>
+        <button className="sv-button" disabled={scanning || !text.trim()} onClick={() => preview(text)}>Preview attributes</button>
         {!initial && !full && <button className="sv-button" onClick={() => {
           chooseTarget("new");
           setFull(true);

@@ -28,3 +28,6 @@ Thumbs.db
 coverage/
 playwright-report/
 test-results/
+
+# Locally served OCR assets generated from dependencies
+/public/ocr/
