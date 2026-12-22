@@ -5,6 +5,8 @@ import ChevronRight from "@/components/ui/chevron-right";
 import SectionIcon from "@/components/ui/section-icon";
 import { sectionGroups, sections } from "@/config/sections";
 
+const plannedTools = new Set<keyof typeof sections>(["development", "watchlist", "staff", "analysis", "saves"]);
+
 function ToolCard({ slug }: { slug: keyof typeof sections }) {
   const section = sections[slug];
 
@@ -17,6 +19,7 @@ function ToolCard({ slug }: { slug: keyof typeof sections }) {
         <span className="dashboard-tool__content">
           <span className="dashboard-tool__title">{section.title}</span>
           <span className="dashboard-tool__summary">{section.summary}</span>
+          {plannedTools.has(slug) && <span className="dashboard-badge">In planning</span>}
         </span>
         <ChevronRight className="dashboard-tool__chevron" />
       </Link>
@@ -37,7 +40,11 @@ export default function HomePage() {
         <section className="hero dashboard-hero" aria-labelledby="home-title">
           <div className="eyebrow">Manager companion</div>
           <h1 id="home-title">Club dashboard</h1>
-          <p>Explore the tools planned for your save.</p>
+          <p>Import players, manage your squad and compare transfer targets.</p>
+          <div className="fm-player-actions">
+            <Link className="fm-player-button" href="/import">Import players</Link>
+            <Link className="fm-player-button" href="/database">Open player database</Link>
+          </div>
         </section>
 
         <div className="dashboard-workspace">
@@ -50,7 +57,7 @@ export default function HomePage() {
               <div className="dashboard-club__heading">
                 <h2 id="group-club">{clubGroup.title}</h2>
                 <span className="dashboard-badge dashboard-badge--violet">
-                  Save management
+                  In planning
                 </span>
               </div>
               <p>{clubGroup.blurb}</p>

@@ -16,7 +16,7 @@ export default async function SquadViewerPage({ searchParams }: {
     <div className="page">
       <SiteHeader showBack activeAppTab={tab === "targets" ? "targets" : "squad"} />
       <main className="page__main sv">
-        <Viewer key={data.claims.sub} storageKey={`fm27-viewer-v1:${data.claims.sub}`}
+        <Viewer key={`${data.claims.sub}:${tab ?? ""}`} storageKey={`fm27-viewer-v1:${data.claims.sub}`}
           initialTab={tab === "targets" || tab === "compare" ? tab : "squad"} />
       </main>
       <SiteFooter />

@@ -100,6 +100,13 @@ test("identity matching handles initials and leaves same-name ambiguities for re
   assert.equal(matchProfile({ fullName: "Reece James" }, players).length, 2);
 });
 
+test("profile keeps height and reputation when Live Text groups their headings", () => {
+  const { details } = parseFullProfile("Sample Player\nDM 21 y/o\nInfo\nHeight\nReputation\n5'10\"\nContinental\nPersonality\nBalanced");
+  assert.equal(details.height, "5'10\"");
+  assert.equal(details.reputation, "Continental");
+  assert.equal(details.personality, "Balanced");
+});
+
 test("goalkeepers use their goalkeeping section and ignore the overall rating", () => {
   const parsed = parseFullProfile("Overview\nM. Penders\nGK\n21 y/o\nGoalkeeping\nReflexes 15\nHandling 14\nGoalkeeper Rating 8 / 10\nMental\nDecisions 13\nTechnical\nCrossing 18");
   assert.deepEqual(parsed.profile.attributes, { Reflexes: "15", Handling: "14", Decisions: "13" });

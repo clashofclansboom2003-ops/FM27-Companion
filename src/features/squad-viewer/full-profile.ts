@@ -232,10 +232,16 @@ export function parseFullProfile(text: string) {
         switch (field[1].toLowerCase()) {
           case "personality": details.personality ??= canonical(personalities, value); break;
           case "height": {
-            const inches = value.match(height)?.[0];
+            // Live Text can emit the two headings before either value.
+            const separateReputation = !field[2] && /^Reputation$/i.test(next);
+            const heightLine = separateReputation ? lines[index + 2] ?? "" : value;
+            const inches = heightLine.match(height)?.[0];
             details.height ??= inches?.replace(/'\s*/, "'");
             const reputation = reputations.find((label) => value.toLowerCase().endsWith(label.toLowerCase()));
             if (/^Reputation$/i.test(field[2]) && reputation) details.reputation ??= reputation;
+            if (separateReputation && inches) {
+              details.reputation ??= canonical(reputations, lines[index + 3] ?? "");
+            }
             break;
           }
           case "reputation": details.reputation ??= canonical(reputations, value); break;

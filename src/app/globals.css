@@ -166,6 +166,48 @@ svg {
 .player-attribute-value::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .player-attribute-row.is-invalid { color: #ffe496; }
 .player-attribute-row.is-invalid .player-attribute-value { outline: 1px solid #f0ce65; }
+.fm-player-actions, .fm-action-notice, .fm-profile-save {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-block: 12px;
+}
+.fm-player-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #44546b;
+  border-radius: 7px;
+  background: var(--panel);
+}
+.fm-danger { color: #ffb6b8; }
+.fm-player-button.fm-danger { border-color: #925054; }
+.fm-action-notice { padding: 8px 12px; background: #19243a; border-radius: 7px; }
+.fm-delete-dialog {
+  width: min(440px, calc(100% - 32px));
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid #44546b;
+  border-radius: 12px;
+  padding: 20px;
+}
+.fm-delete-dialog::backdrop { background: #060910b3; }
+.fm-delete-dialog p { margin-top: 10px; }
+.fm-delete-dialog .fm-player-actions { justify-content: flex-end; margin-bottom: 0; }
+.fm-profile-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 10px;
+  margin-block: 16px;
+}
+.fm-profile-summary div { padding: 8px 10px; background: #19243a; border-radius: 6px; }
+.fm-profile-summary dt { color: #b8c4d5; font-size: .8rem; }
+.fm-profile-summary dd { margin: 0; overflow-wrap: anywhere; }
+.fm-profile-save { position: sticky; bottom: 0; padding: 8px; background: var(--panel); }
+.sv-player-actions .fm-player-actions { margin-block: 0; gap: 8px; }
+.sv-player-actions .fm-player-actions > * { display: inline-flex; align-items: center; min-height: 36px; }
 .player-feet { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 9px; padding-top: 9px; border-top: 1px solid #344057; }
 .player-feet span { display: flex; align-items: center; justify-content: space-between; gap: 4px; color: #b8c4d5; font-size: 10px; }
 .player-feet small { color: #91a0b5; }

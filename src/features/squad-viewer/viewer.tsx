@@ -15,6 +15,8 @@ import { applyProfileDraft } from "./profile-edit";
 import PositionRatings from "./position-ratings";
 import { playerRatings, ratingDisplay, ratingFields, ratingLabels, type PlayerRatings, type RatingField } from "./ratings";
 
+import { clean } from "@/features/player-import/model";
+import { PlayerRemovalDialog, usePlayerRemoval } from "./player-removal";
 import { decodePlayers, mergePlayerBackup, type ProfileTarget } from "./player-storage";
 
 type List = "squad" | "targets";
@@ -28,6 +30,27 @@ const shortlistDetailKeys = Object.keys(shortlistFields) as ShortlistField[];
 type SortField = Field | RatingField;
 const tableFields = ["name", "position", "age", ...ratingFields, "nation", "ability", "potential", "starts", "morale", "wage"] as const;
 const isRating = (field: SortField): field is RatingField => Object.hasOwn(ratingLabels, field);
+
+function playerProfileHref(id: string, edit = false) {
+  return `/database?player=${encodeURIComponent(id)}${edit ? "&edit=1" : ""}`;
+}
+
+function duplicateRows(rows: Draft[], saved: Player[]) {
+  const duplicates = new Set<number>();
+  const seen = new Map<string, string[]>();
+  for (const { values } of saved) {
+    const name = clean(values.name);
+    seen.set(name, [...(seen.get(name) ?? []), values.age]);
+  }
+  rows.forEach(({ values }, index) => {
+    const name = clean(values.name);
+    if (!name) return;
+    const ages = seen.get(name) ?? [];
+    if (ages.some((age) => !age || !values.age || age === values.age)) duplicates.add(index);
+    seen.set(name, [...ages, values.age]);
+  });
+  return duplicates;
+}
 
 function RatingBadge({ field, ratings }: { field: RatingField; ratings?: PlayerRatings }) {
   return <span className={`sv-rating sv-rating-${field}`}>
@@ -65,6 +88,9 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
   const [sort, setSort] = useState<{ field: SortField; descending: boolean }>({ field: "name", descending: false });
   const [compare, setCompare] = useState(["", ""]);
   const [accept, setAccept] = useState(false);
+  const [allowDuplicates, setAllowDuplicates] = useState(false);
+  const [savedListLink, setSavedListLink] = useState<List>();
+  const removal = usePlayerRemoval(storageKey, setPlayers);
 
   useEffect(() => {
     try {
@@ -128,6 +154,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
   const warningCount = review?.rows.reduce((count, row) =>
     count + (row.shortlist ? shortlistColumns : columns).filter((field) => row.notes[field] || issue(field, row.values[field])).length
     + (row.shortlist ? shortlistDetailKeys.filter((field) => shortlistIssue(field, row.shortlist![field])).length : 0), 0) ?? 0;
+  const duplicates = review && !review.id ? duplicateRows(review.rows, players) : new Set<number>();
   const missingName = review?.rows.some((row) => !!issue("name", row.values.name));
 
   const reviewPlayer = review?.id ? players.find(({ id }) => id === review.id) : undefined;
@@ -157,6 +184,8 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
 
   function begin(rows: Draft[], destination = list, id?: string) {
     setReview({ rows, list: destination, id });
+    setAllowDuplicates(false);
+    setSavedListLink(undefined);
     setAccept(false);
     setError("");
   }
@@ -174,26 +203,48 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
 
   function edit(index: number, field: Field, value: string) {
     setAccept(false);
+    setAllowDuplicates(false);
     setReview((current) => current && {
       ...current,
       rows: current.rows.map((row, i) => i === index
-        ? { values: { ...row.values, [field]: value }, notes: { ...row.notes, [field]: undefined } }
+        ? { ...row, values: { ...row.values, [field]: value }, notes: { ...row.notes, [field]: undefined } }
         : row),
     });
   }
 
   function save() {
-    if (!review || !ready || missingName || !review.rows.length || (warningCount && !accept)) return;
+    if (!review || !ready || missingName || !review.rows.length || (warningCount && !accept) || (duplicates.size && !allowDuplicates)) return;
     const additions = review.rows.map((row) => ({
       ...reviewStars(row),
       id: review.id ?? crypto.randomUUID(), list: review.list, values: row.values,
       ...(row.shortlist && { details: row.shortlist }),
     }));
-    if (persist((current) => review.id
-      ? current.map((player) => player.id === review.id ? { ...player, ...additions[0] } : player)
-      : [...current, ...additions],
+    if (persist((current) => {
+      if (review.id) {
+        const updated = additions[0];
+        if (!current.some((player) => player.id === review.id)) throw new Error("Player missing");
+        return current.map((player) => {
+          if (player.id !== review.id) return player;
+          const details = { ...player.details };
+          const fields = { name: "fullName", age: "age", position: "positions", wage: "wage", personality: "personality" } as const;
+          for (const field of Object.keys(fields) as (keyof typeof fields)[]) {
+            if (updated.values[field] !== player.values[field]) {
+              if (updated.values[field]) details[fields[field]] = updated.values[field];
+              else delete details[fields[field]];
+            }
+          }
+          return { ...player, ...updated, details };
+        });
+      }
+      if (!allowDuplicates && duplicateRows(review.rows, current).size) {
+        setPlayers(current);
+        throw new Error("Duplicate added in another tab");
+      }
+      return [...current, ...additions];
+    },
       `Saved ${additions.length} ${additions.length === 1 ? "player" : "players"} to ${labels[review.list]}.`)) {
       setTab(review.list);
+      setSavedListLink(review.list);
       setReview(null);
       setSource("");
     }
@@ -223,6 +274,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
     }, `Saved attributes for ${name}.`)) {
       setAttributePlayer(null);
       setTab(savedList);
+      setSavedListLink(savedList);
       setQuery("");
       setPosition("");
     }
@@ -277,6 +329,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
         </div>}
       </header>
 
+      {view === "lists" && <Link className="sv-button" href="/import">Import players</Link>}
       {view === "lists" && <nav className="sv-tabs" aria-label="Squad Viewer">
         {(Object.keys(labels) as Tab[]).map((key) => (
           <button key={key} type="button" disabled={attributePlayer !== null} aria-current={tab === key ? "page" : undefined}
@@ -287,6 +340,19 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
       </nav>}
 
       {(status || error) && <p className={error ? "sv-message sv-error" : "sv-message"} role={error ? "alert" : "status"}>{error || status}</p>}
+
+      {view === "import" && status && !error && savedListLink && <Link className="sv-button"
+        href={savedListLink === "targets" ? "/squad/viewer?tab=targets" : "/squad/viewer"}>Open {labels[savedListLink]}</Link>}
+      {removal.removed && <div className="fm-action-notice">
+        <span role="status">Deleted {removal.removed.values.name}.</span>
+        <button type="button" className="fm-player-button" onClick={() => {
+          const name = removal.removed?.values.name;
+          if (removal.undo()) setStatus(`Restored ${name}.`);
+        }}>Undo delete</button>
+        {removal.error && <span role="alert">{removal.error}</span>}
+      </div>}
+      {removal.pending && <PlayerRemovalDialog name={removal.pending.values.name} error={removal.error}
+        onCancel={removal.cancel} onDelete={removal.remove} />}
 
       {view === "import" && !review && attributePlayer === null ? <section className="sv-import-page" aria-label="Player import tools">
         <div className="sv-import-modes" role="radiogroup" aria-label="Import mode">
@@ -326,7 +392,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
                 <tr key={index}>
                   {reviewColumns.map((field) => {
                     if (row.shortlist && !shortlistColumns.includes(field)) return <td key={field}>—</td>;
-                    const warning = row.notes[field] || issue(field, row.values[field]);
+                    const warning = row.notes[field] || (field === "name" && duplicates.has(index) ? "Possible duplicate" : issue(field, row.values[field]));
                     const label = `${row.values.name || `Row ${index + 1}`} ${fields[field]}`;
                     return <td key={field} data-field={field} className={warning ? "sv-warning" : undefined}>
                       {field === "ability" || field === "potential" ?
@@ -366,15 +432,17 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
                   {!onlyShortlist && <td><RatingBadge field="ca" ratings={reviewScores[index]} />{" "}
                     <RatingBadge field="pa" ratings={reviewScores[index]} /></td>}
                   {!review.id && <td><button className="sv-button" aria-label={`Skip ${row.values.name || `row ${index + 1}`}`}
-                    onClick={() => { setAccept(false); setReview({ ...review, rows: review.rows.filter((_, i) => i !== index) }); }}>Skip</button></td>}
+                    onClick={() => { setAccept(false); setAllowDuplicates(false); setReview({ ...review, rows: review.rows.filter((_, i) => i !== index) }); }}>Skip</button></td>}
                 </tr>
               ))}</tbody>
             </table>
           </div>
           {!!warningCount && <label className="sv-check"><input type="checkbox" checked={accept} onChange={(event) => setAccept(event.target.checked)} /> Save with remaining highlighted fields</label>}
+          {!!duplicates.size && <label className="sv-check"><input type="checkbox" checked={allowDuplicates}
+            onChange={(event) => setAllowDuplicates(event.target.checked)} /> Save players marked as possible duplicates</label>}
           {missingName && <p className="sv-note">Enter a valid name for each player or skip the row.</p>}
           <div className="sv:flex sv:flex-wrap sv:gap-2">
-            <button className="sv-button sv-primary" disabled={!ready || !review.rows.length || missingName || (!!warningCount && !accept)} onClick={save}>Save reviewed players</button>
+            <button className="sv-button sv-primary" disabled={!ready || !review.rows.length || missingName || (!!warningCount && !accept) || (!!duplicates.size && !allowDuplicates)} onClick={save}>Save reviewed players</button>
             <button className="sv-button" onClick={() => { setReview(null); setError(""); setStatus(""); }}>Cancel review</button>
           </div>
         </section>
@@ -412,7 +480,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
             </table></div>
             <div className="sv-comparison-attributes">
               {comparisonColumns.map((player) => player ? <section key={player.id}>
-                <h3>{player.values.name}</h3>
+                <h3><Link href={playerProfileHref(player.id)}>{player.values.name}</Link></h3>
                 <PositionRatings ratings={scores.get(player.id)!} />
                 <PlayerAttributesGrid position={player.values.position} attributes={player.profile?.attributes}
                   leftFoot={player.details?.leftFoot} rightFoot={player.details?.rightFoot} />
@@ -457,7 +525,14 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
                 <tbody>{visible.map((player) => <tr key={player.id}>
                   {tableFields.map((field) => <td key={field}>{field === "name"
                     ? <div className="sv-player-actions">
-                        <button className="sv-name" onClick={() => begin([{ values: player.values, notes: {} }], player.list, player.id)}>{player.values.name}</button>
+                        <Link className="sv-name" href={playerProfileHref(player.id)}>{player.values.name}</Link>
+                        <div className="fm-player-actions">
+                          <Link className="sv-attribute-action" href={playerProfileHref(player.id, true)} aria-label={`Edit ${player.values.name}`}>Edit</Link>
+                          <button type="button" className="sv-attribute-action fm-danger" aria-label={`Delete ${player.values.name}`}
+                            onClick={() => { setError(""); setStatus(""); removal.request(player); }}>Delete</button>
+                        </div>
+                        <button type="button" className="sv-attribute-action" aria-label={`Edit table fields for ${player.values.name}`}
+                          onClick={() => begin([{ values: player.values, notes: {} }], player.list, player.id)}>Edit table fields</button>
                         <button className="sv-attribute-action" aria-label={`Paste Player Attributes for ${player.values.name}`}
                           onClick={() => { setError(""); setStatus(""); setAttributePlayer(player.id); }}>Paste attributes</button>
                       </div>
@@ -467,7 +542,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
                   </button></td>
                 </tr>)}</tbody>
               </table>
-            </div> : <p className="sv-empty">{!ready ? "Loading players…" : query || position ? "No players match these filters." : <>No players saved yet. <Link href="/import">Import Players</Link></>}</p>}
+            </div> : <p className="sv-empty">{!ready ? "Loading players…" : query || position ? <>No players match these filters. <button type="button" className="sv-button" onClick={() => { setQuery(""); setPosition(""); }}>Clear filters</button></> : <>No players saved yet. <Link href="/import">Import Players</Link></>}</p>}
           </section>
         </>
       )}
