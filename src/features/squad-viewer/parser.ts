@@ -1,6 +1,6 @@
 import { clean, positionText, valid } from "../player-import/model.ts";
 
-export const positions = ["GK", "D (C)", "D (R)", "D (L)", "WB (R)", "WB (L)", "DM", "M (C)", "AM (R)", "AM (C)", "AM (L)", "ST (C)"];
+export const positions = ["GK", "D (C)", "D (R)", "D (L)", "WB (R)", "WB (L)", "DM", "M (C)", "M (L)", "M (R)", "AM (R)", "AM (C)", "AM (L)", "ST (C)"];
 const picked = [...positions.filter((p) => !p.startsWith("WB") && p !== "M (C)"), ...Array.from({ length: 9 }, (_, i) => "S" + (i + 1))];
 const badges = ["Res", "Prm", "Set", "Wnt", "Sus", "Slt", "Inj", "Loa", "Trn"];
 export const personalities = ["Balanced", "Professional", "Fairly Professional", "Model Professional", "Fairly Determined", "Determined", "Spirited", "Ambitious", "Fairly Ambitious", "Very Ambitious", "Perfectionist", "Resolute", "Model Citizen", "Driven", "Iron Willed", "Fickle", "Mercenary", "Jovial", "Light-Hearted", "Resilient", "Realist", "Leader", "Charismatic Leader", "Born Leader", "Fairly Loyal", "Loyal", "Very Loyal", "Devoted", "Unambitious", "Casual", "Slack", "Temperamental", "Honest", "Sporting", "Fairly Sporting", "Unsporting", "Very Unsporting", "Easily Discouraged", "Low Determination", "Low Self-Belief", "Spineless"];
@@ -43,7 +43,7 @@ const strip = (value: string) => value
   .replace(/\s+/g, " ").trim();
 const position = (value: string) => {
   const canonical = positionText(value);
-  return positions.includes(canonical) ? canonical : "";
+  return canonical === "ST" ? "ST (C)" : positions.includes(canonical) ? canonical : "";
 };
 
 function numbers(text: string[], draft: Draft) {

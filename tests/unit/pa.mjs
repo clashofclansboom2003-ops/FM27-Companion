@@ -1,115 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { abilityDraftIssue, applyAbilityDraft, potentialInput } from "../../src/features/squad-viewer/ability-input.ts";
+import { applyAbilityDraft } from "../../src/features/squad-viewer/ability-input.ts";
 import { empty } from "../../src/features/squad-viewer/parser.ts";
-import { playerRatings, ratingRange } from "../../src/features/squad-viewer/ratings.ts";
-
-test("potential tiers reflect current ability, age, transfer value and reputation", () => {
-  const values = { ...empty(), age: "19", ability: "3.5" };
-  for (const [stars, low, high] of [["3", 122, 138], ["3.5", 135, 150], ["4", 148, 164], ["4.5", 162, 176], ["5", 176, 190]]) {
-    const plain = playerRatings({ ...values, potential: stars });
-    const scouted = playerRatings({ ...values, potential: stars }, undefined,
-      { details: { transferValue: "£99M", reputation: "Continental" } });
-    assert.ok(scouted.pa >= low && scouted.pa <= high, stars);
-    assert.ok(scouted.pa > plain.pa, stars);
-    assert.equal(scouted.ca, plain.ca);
-  }
-});
-
-test("only elite young prospects can exceed the normal five-star tier", () => {
-  const values = { ...empty(), ability: "5", potential: "5", wage: "£1M p/w" };
-  const options = { details: { transferValue: "£200M", reputation: "Worldwide" } };
-  const young = playerRatings({ ...values, age: "20" }, undefined, options);
-  const adult = playerRatings({ ...values, age: "21" }, undefined, options);
-  const peaked = playerRatings({ ...values, age: "25" }, undefined, options);
-  assert.ok(young.ca >= 160 && young.pa >= 191 && young.pa <= 195);
-  assert.ok(adult.pa <= 190);
-  assert.equal(peaked.pa, peaked.ca);
-  assert.equal(peaked.gap, 0);
-});
-
-test("a manual ceiling survives scoring and floors effective PA at CA", () => {
-  const values = { ...empty(), age: "30", ability: "4", potential: "4" };
-  assert.equal(playerRatings(values, undefined, { paOverride: 182 }).pa, 182);
-  assert.equal(playerRatings(values, undefined, { paOverride: 182 }).paSource, "manual");
-  const raised = playerRatings(values, undefined, { paOverride: 1 });
-  assert.equal(raised.pa, raised.ca);
-  assert.equal(raised.gap, 0);
-  assert.equal(playerRatings(empty(), undefined, { paOverride: 175 }).pa, 175);
-  assert.ok(abilityDraftIssue({ pa: "201" }));
-  assert.ok(abilityDraftIssue({ pa: "170–150" }));
-  assert.equal(abilityDraftIssue({ pa: "150" }), "");
-
-});
-
-test("only CA-weighted attributes are required and profile context fills missing squad fields", async () => {
-  const { rcaWeights, recommendedCA } = await import("../../src/features/player-ratings/rca.ts");
-  const attributes = Object.fromEntries(Object.entries(rcaWeights)
-    .filter(([, weights]) => weights[0] > 0).map(([name]) => [name, "13"]));
-  delete attributes.Heading;
-  const profile = { attributes, weakFoot: "", preferredFoot: "" };
-  const details = { positions: "GK", age: "21", transferValue: "£40M", leftFoot: "Strong", rightFoot: "Weak" };
-  const scores = playerRatings({ ...empty(), potential: "3.5" }, profile, { details, potentialWhite: 1 });
-  assert.equal(scores.calculated, true);
-  assert.equal(scores.ca, recommendedCA("GK", attributes, "Weak").ca);
-  assert.ok(scores.pa > scores.ca);
-});
-
-test("transfer value ranges retain market context rather than falling back to unknown value", () => {
-  const values = { ...empty(), age: "19", ability: "3.5", potential: "4.5" };
-  const range = playerRatings(values, undefined, { details: { transferValue: "£20M – £100M" } });
-  const midpoint = playerRatings(values, undefined, { details: { transferValue: "£60M" } });
-  assert.equal(range.pa, midpoint.pa);
-});
-
-test("scouting ranges respect the CA floor without creating growth above the weighted estimate", () => {
-  const values = { ...empty(), age: "21", ability: "5", potential: "3.5", wage: "£40K p/w" };
-  const result = playerRatings(values, undefined, { potentialWhite: 1 });
-  assert.equal(result.paFloor, result.ca);
-  assert.equal(result.pa, result.ca);
-  assert.ok(result.paCeiling >= result.pa);
-});
+import { playerRatings } from "../../src/features/squad-viewer/ratings.ts";
 
 test("full-profile text preserves a value range separately from wages", async () => {
   const { parseFullProfile } = await import("../../src/features/squad-viewer/full-profile.ts");
   const { details } = parseFullProfile("Example Player\nGK 21 y/o\n£20M – £100M £60K p/w");
   assert.equal(details.transferValue, "£20M–£100M");
   assert.equal(details.wage, "£60K p/w");
-});
-
-test("specific PA, saved range, and star estimate share the same CA floor", () => {
-  const values = { ...empty(), age: "21", ability: "3.5", potential: "3.5" };
-  const draft = applyAbilityDraft({}, { ca: "160", pa: "140–170" });
-  assert.deepEqual(draft.paRange, { low: 140, high: 170 });
-  const band = playerRatings(values, undefined, draft);
-  assert.equal(band.caSource, "explicit");
-  assert.equal(band.paSource, "range");
-  assert.equal(band.pa, 160);
-  assert.equal(ratingRange(band), "160–170");
-  assert.equal(potentialInput(draft), "140–170");
-  const specific = playerRatings(values, undefined, applyAbilityDraft(draft, { pa: "155" }));
-  assert.equal(specific.pa, 160);
-  assert.equal(specific.paSource, "manual");
-  assert.equal(ratingRange(specific), "");
-  const auto = playerRatings(values, undefined, { ...applyAbilityDraft(draft, { pa: "" }), potentialWhite: 1 });
-  assert.equal(auto.paSource, "estimated");
-  assert.ok(auto.pa >= auto.ca);
-  assert.equal(playerRatings(empty(), undefined, { caOverride: 0, paOverride: 0 }).gap, 0);
-});
-
-test("editing weighted attributes or the position refreshes attribute CA while an explicit CA is retained", async () => {
-  const { rcaWeights } = await import("../../src/features/player-ratings/rca.ts");
-  const attributes = Object.fromEntries(Object.keys(rcaWeights).map((name) => [name, "13"]));
-  attributes.Finishing = "18";
-  const profile = { attributes, weakFoot: "Reasonable", preferredFoot: "" };
-  const values = { ...empty(), age: "22", position: "ST (C)" };
-  const striker = playerRatings(values, profile, { caOverride: 145 });
-  const defender = playerRatings({ ...values, position: "D (C)" }, profile, { caOverride: 145 });
-  const edited = playerRatings(values, { ...profile, attributes: { ...attributes, Finishing: "10" } });
-  assert.equal(striker.ca, 145);
-  assert.equal(defender.ca, 145);
-  assert.notEqual(striker.calculatedCA, defender.calculatedCA);
-  assert.ok(edited.ca < striker.calculatedCA);
 });
 
 test("profile import and version-1 backup preserve CA and PA ranges", async () => {
@@ -120,9 +19,10 @@ test("profile import and version-1 backup preserve CA and PA ranges", async () =
     details, ...applyAbilityDraft({}, ability), potentialWhite: 1 };
   const [loaded] = decodePlayers(JSON.stringify({ version: 1, players: [record] }));
   const ratings = playerRatings(loaded.values, loaded.profile, loaded);
-  assert.equal(ratings.ca, 128);
-  assert.equal(ratings.pa, 160);
-  assert.equal(ratingRange(ratings), "150–170");
+  assert.equal(loaded.caOverride, 128);
+  assert.deepEqual(loaded.paRange, { low: 150, high: 170 });
+  assert.equal(ratings.ca, null);
+  assert.equal(ratings.pa, null);
   assert.equal(loaded.potentialWhite, 1);
   assert.equal(loaded.details.wage, "£27.5K p/w");
   assert.deepEqual(parseFullProfile("Current Ability: 4 ★\nPA: 3.5").ability, {});
@@ -144,26 +44,6 @@ test("backups skip existing IDs while preserving imported CA, PA, and stars on n
   assert.equal(merged.players[1].potentialWhite, 1);
 });
 
-test("young goalkeeper keeps white-star upside with CA 128, £15K wage and unknown value", async () => {
-  const { rcaWeights } = await import("../../src/features/player-ratings/rca.ts");
-  const attributes = Object.fromEntries(Object.keys(rcaWeights).filter((key) => key !== "Heading").map((key) => [key, "13"]));
-  const profile = { attributes, weakFoot: "Reasonable", preferredFoot: "" };
-  const values = { ...empty(), age: "21", position: "GK", wage: "£15K p/w", ability: "2.5", potential: "2.5" };
-  const options = { details: { transferValue: "—" }, potentialWhite: 1 };
-  const lower = playerRatings(values, profile, options);
-  const higher = playerRatings(values, profile, { ...options, potentialGold: 3.5 });
-  assert.equal(lower.calculatedCA, 128);
-  assert.equal(lower.paSource, "estimated");
-  assert.equal(lower.paFloor, 128);
-  assert.equal(lower.pa, 160);
-  assert.equal(ratingRange(lower), "128–164");
-  assert.equal(higher.pa, 162);
-  assert.ok(higher.paCeiling >= higher.pa && lower.paCeiling >= lower.pa);
-  assert.equal(playerRatings(values, profile, { ...options, potentialWhite: 0 }).pa, 128);
-  assert.equal(playerRatings(values, profile, { ...options, paOverride: 150 }).pa, 150);
-  assert.equal(playerRatings(values, profile, { ...options, paRange: { low: 140, high: 160 } }).pa, 150);
-});
-
 test("manual player fields survive version-1 storage and update the inputs used in ratings", async () => {
   const { applyProfileDraft, invalidProfileDraft } = await import("../../src/features/squad-viewer/profile-edit.ts");
   const { decodePlayers } = await import("../../src/features/squad-viewer/player-storage.ts");
@@ -180,7 +60,7 @@ test("manual player fields survive version-1 storage and update the inputs used 
   assert.equal(saved.values.wage, "£27.5K p/w");
   assert.equal(saved.details.transferValue, "£40M");
   assert.equal(saved.details.club, "Example FC");
-  assert.equal(playerRatings(saved.values, saved.profile, saved).pa, 162);
+  assert.equal(saved.caOverride, 128);
   assert.equal(applyProfileDraft(saved, { transferValue: "", wage: "" }).details.transferValue, undefined);
   assert.equal(applyProfileDraft(saved, { wage: "" }).values.wage, "");
 });

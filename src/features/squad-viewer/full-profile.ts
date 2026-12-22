@@ -192,6 +192,11 @@ export function parseFullProfile(text: string) {
     if (section === "positions" || section === "roles") {
       const pos = line.match(positionPattern)?.join(" / ");
       if (pos && !details.positions) details.positions = positionText(pos);
+      else if (pos && section === "positions") {
+        const known = profilePositions(details.positions);
+        const additional = profilePositions(pos).filter((position) => !known.includes(position));
+        if (additional.length) details.positions = [details.positions, ...new Set(additional)].join(", ");
+      }
       const best = line.match(/^Best Role(?:\s*[:=]\s*|\s+)(.+)$/i)?.[1] ??
         (/^Best Role$/i.test(line) ? next : line);
       if (roleName.test(best)) details.bestRole ??= best;
@@ -224,7 +229,7 @@ export function parseFullProfile(text: string) {
       });
     }
 
-    if (section === "attributes") attrs.push(line);
+    if (section === "attributes" || section === "header") attrs.push(line);
     if (section === "keeper") keeperAttrs.push(line);
 
     if (section === "info" || section === "attributes" || section === "keeper" || section === "happiness" || section === "fitness") {
@@ -250,9 +255,11 @@ export function parseFullProfile(text: string) {
   }
 
   if (topRoles.length) details.topRoles = topRoles.join(" / ");
-  const keeper = profilePositions(details.positions)[0] === "GK";
-  const parsed = parseAttributes((keeper ? [...attrs, ...keeperAttrs] : attrs).join("\n"));
-  const wanted = keeper ? [...groups[1], ...groups[2], ...groups[3], "Passing", "First Touch", "Heading", "Technique"] : groups.slice(0, 3).flat();
+  const positions = profilePositions(details.positions);
+  const position = positions[0];
+  const parsed = parseAttributes((!position || positions.includes("GK") ? [...attrs, ...keeperAttrs] : attrs).join("\n"));
+  const wanted = positions.length === 1 && position === "GK" ? [...groups[1], ...groups[2], ...groups[3], "Passing", "First Touch", "Heading", "Technique"]
+    : position && !positions.includes("GK") ? groups.slice(0, 3).flat() : groups.flat();
   parsed.profile.attributes = Object.fromEntries(Object.entries(parsed.profile.attributes).filter(([name]) => wanted.includes(name)));
   const left = weakerFoot(details.leftFoot ?? "");
   const right = weakerFoot(details.rightFoot ?? "");

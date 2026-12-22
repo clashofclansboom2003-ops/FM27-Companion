@@ -5,56 +5,91 @@ import ChevronRight from "@/components/ui/chevron-right";
 import SectionIcon from "@/components/ui/section-icon";
 import { sectionGroups, sections } from "@/config/sections";
 
+function ToolCard({ slug }: { slug: keyof typeof sections }) {
+  const section = sections[slug];
+
+  return (
+    <li className="dashboard-tool-list__item">
+      <Link className="dashboard-tool" href={section.href}>
+        <span className="dashboard-tool__icon">
+          <SectionIcon name={slug} />
+        </span>
+        <span className="dashboard-tool__content">
+          <span className="dashboard-tool__title">{section.title}</span>
+          <span className="dashboard-tool__summary">{section.summary}</span>
+        </span>
+        <ChevronRight className="dashboard-tool__chevron" />
+      </Link>
+    </li>
+  );
+}
+
 export default function HomePage() {
+  const [clubGroup, ...toolGroups] = sectionGroups;
+  const saveSlug = clubGroup.slugs[0];
+  const saveSection = sections[saveSlug];
+
   return (
     <div className="page">
       <SiteHeader />
 
-      <main className="page__main">
-        <section className="hero" aria-labelledby="home-title">
-          <p className="eyebrow">Manager companion</p>
+      <main className="page__main dashboard-main">
+        <section className="hero dashboard-hero" aria-labelledby="home-title">
+          <div className="eyebrow">Manager companion</div>
           <h1 id="home-title">Club dashboard</h1>
           <p>Explore the tools planned for your save.</p>
         </section>
 
-        <div className="groups">
-          {sectionGroups.map((group) => (
-            <section
-              className="group"
-              data-tone={group.id}
-              key={group.id}
-              aria-labelledby={`group-${group.id}`}
-            >
-              <div className="group__intro">
-                <h2 className="group__title" id={`group-${group.id}`}>
-                  {group.title}
-                </h2>
-                <p className="group__blurb">{group.blurb}</p>
+        <div className="dashboard-workspace">
+          <section
+            className="dashboard-club"
+            data-tone="club"
+            aria-labelledby="group-club"
+          >
+            <div className="dashboard-club__intro">
+              <div className="dashboard-club__heading">
+                <h2 id="group-club">{clubGroup.title}</h2>
+                <span className="dashboard-badge dashboard-badge--violet">
+                  Save management
+                </span>
               </div>
+              <p>{clubGroup.blurb}</p>
+            </div>
+            <Link className="dashboard-club__link" href={saveSection.href}>
+              <span className="dashboard-tool__icon">
+                <SectionIcon name={saveSlug} />
+              </span>
+              <span className="dashboard-tool__content">
+                <span className="dashboard-tool__title">{saveSection.title}</span>
+                <span className="dashboard-tool__summary">{saveSection.summary}</span>
+              </span>
+              <ChevronRight className="dashboard-tool__chevron" />
+            </Link>
+          </section>
 
-              <ul className="tool-list" data-count={group.slugs.length}>
-                {group.slugs.map((slug) => {
-                  const section = sections[slug];
-                  return (
-                    <li className="tool-list__item" key={slug}>
-                      <Link className="tool" href={section.href}>
-                        <span className="tool__icon">
-                          <SectionIcon name={slug} />
-                        </span>
-                        <span className="tool__text">
-                          <span className="tool__title">{section.title}</span>
-                          <span className="tool__summary">
-                            {section.summary}
-                          </span>
-                        </span>
-                        <ChevronRight className="tool__chevron" />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
+          <div className="dashboard-groups">
+            {toolGroups.map((group) => (
+              <section
+                className="dashboard-group"
+                data-tone={group.id}
+                key={group.id}
+                aria-labelledby={`group-${group.id}`}
+              >
+                <header className="dashboard-group__header">
+                  <div>
+                    <h2 id={`group-${group.id}`}>{group.title}</h2>
+                    <p>{group.blurb}</p>
+                  </div>
+                  <span className="dashboard-badge">{group.slugs.length} tools</span>
+                </header>
+                <ul className="dashboard-tool-list">
+                  {group.slugs.map((slug) => (
+                    <ToolCard key={slug} slug={slug} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
         </div>
       </main>
 

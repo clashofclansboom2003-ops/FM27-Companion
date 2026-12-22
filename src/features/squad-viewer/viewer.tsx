@@ -12,16 +12,15 @@ import type { AttributeProfile } from "./attribute-profile";
 import { readStars, withStars } from "./stars";
 import { StarPicker, StarStrip } from "./star-picker";
 import { applyProfileDraft } from "./profile-edit";
-import AbilityInput from "./ability-fields";
-import { abilityDraftIssue, applyAbilityDraft, type AbilityDraft } from "./ability-input";
-import { playerRatings, ratingRange, ratingFields, ratingLabels, type PlayerRatings, type RatingField } from "./ratings";
+import PositionRatings from "./position-ratings";
+import { playerRatings, ratingDisplay, ratingFields, ratingLabels, type PlayerRatings, type RatingField } from "./ratings";
 
 import { decodePlayers, mergePlayerBackup, type ProfileTarget } from "./player-storage";
 
 type List = "squad" | "targets";
 type Tab = List | "compare";
 type Player = ProfileTarget;
-type Review = { rows: (Draft & { abilityDraft?: AbilityDraft; potentialWhite?: number })[]; list: List; id?: string };
+type Review = { rows: (Draft & { potentialWhite?: number })[]; list: List; id?: string };
 const labels: Record<Tab, string> = { squad: "My Squad", targets: "Transfer Targets", compare: "Compare" };
 const numeric = new Set<Field>(["age", "starts", "xg", "xa", "training", "ability", "potential", "wage"]);
 type SortField = Field | RatingField;
@@ -29,17 +28,9 @@ const tableFields = ["name", "position", "age", ...ratingFields, "nation", "abil
 const isRating = (field: SortField): field is RatingField => Object.hasOwn(ratingLabels, field);
 
 function RatingBadge({ field, ratings }: { field: RatingField; ratings?: PlayerRatings }) {
-  if (!ratings || ratings[field] === null) return <>—</>;
-  const value = ratings[field];
-  const band = field === "pa" ? ratingRange(ratings) : "";
-  const source = field === "ca" ? ratings.caSource : field === "pa" ? ratings.paSource : "";
-  const title = field === "ca" ? ratings.assumptions.join(" ") : undefined;
-  return <span className={`sv-rating sv-rating-${field}`} title={title}>
-    {field === "gap" ? "+" : ""}{value}
-    {source === "estimated" && <small>Est.</small>}
-    {source === "manual" && <small>Specific</small>}
-    {source === "explicit" && <small>Set</small>}
-    {band && <small aria-label={`PA range ${band}`}>{band}</small>}
+  return <span className={`sv-rating sv-rating-${field}`}>
+    {ratingDisplay(ratings, field)}
+    {field !== "gap" && ratings?.estimated && ratings[field] != null && <small>Estimate</small>}
   </span>;
 }
 
@@ -139,10 +130,9 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
   });
   const reviewScores = review?.rows.map((row) => {
     return playerRatings(row.values, reviewPlayer?.profile, {
-      details: reviewPlayer?.details, ...applyAbilityDraft(reviewPlayer, row.abilityDraft), ...reviewStars(row),
+      ...reviewPlayer, ...reviewStars(row),
     });
   }) ?? [];
-  const invalidReviewPA = review?.rows.some((row) => !!abilityDraftIssue(row.abilityDraft ?? {}));
 
   function persist(update: (current: Player[]) => Player[], message: string | (() => string)) {
     try {
@@ -187,11 +177,10 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
   }
 
   function save() {
-    if (!review || !ready || missingName || invalidReviewPA || !review.rows.length || (warningCount && !accept)) return;
+    if (!review || !ready || missingName || !review.rows.length || (warningCount && !accept)) return;
     const additions = review.rows.map((row) => ({
       ...reviewStars(row),
       id: review.id ?? crypto.randomUUID(), list: review.list, values: row.values,
-      ...applyAbilityDraft(reviewPlayer, row.abilityDraft),
     }));
     if (persist((current) => review.id
       ? current.map((player) => player.id === review.id ? { ...player, ...additions[0] } : player)
@@ -212,7 +201,6 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
     const name = profileValues(currentTarget?.values ?? empty(), details ?? {}).name;
     const applyRatings = (player: Player): Player => applyProfileDraft(withStars({
       ...player,
-      ...applyAbilityDraft(player, ratingEdits.ability),
     }, ratingEdits.stars ?? readStars(player.values, player)), ratingEdits.details ?? {});
     if (persist((current) => {
       if (newPlayer) return [...current, applyRatings({ id, list: savedList, values: profileValues(empty(), details ?? {}), profile, details })];
@@ -270,7 +258,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
 
   return (
     <>
-      <header className="sv-heading sv:flex sv:flex-wrap sv:items-end sv:justify-between sv:gap-4">
+      <header className={`sv-heading sv:flex sv:flex-wrap sv:items-end sv:justify-between sv:gap-4 ${view === "import" ? "sv-import-heading" : ""}`}>
         <div>
           <p className="sv-kicker">{view === "import" ? "Player workspace" : "FM27 Touch"}</p>
           <h1>{view === "import" ? "Import Players" : "Squad Viewer"}</h1>
@@ -293,21 +281,20 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
 
       {(status || error) && <p className={error ? "sv-message sv-error" : "sv-message"} role={error ? "alert" : "status"}>{error || status}</p>}
 
-      {view === "import" && !review && attributePlayer === null ? <section className="sv-import-page sv:space-y-4" aria-label="Player import tools">
-        <div className="sv-import-modes" role="tablist" aria-label="Import mode">
-          <button type="button" role="tab" aria-selected={importMode === "table"} className={importMode === "table" ? "active" : ""} onClick={() => { setImportMode("table"); setError(""); setStatus(""); }}>
-            <strong>Squad / Shortlist Table</strong><small>Paste paired scrolled table text using ===NEXT===</small>
+      {view === "import" && !review && attributePlayer === null ? <section className="sv-import-page" aria-label="Player import tools">
+        <div className="sv-import-modes" role="radiogroup" aria-label="Import mode">
+          <button type="button" role="radio" aria-checked={importMode === "table"} className={importMode === "table" ? "active" : ""} onClick={() => { setImportMode("table"); setError(""); setStatus(""); }}>
+            <span className="sv-mode-title"><i aria-hidden="true"/> <strong>Squad / Shortlist Table</strong></span><small>Paste paired scrolled table text using ===NEXT===</small><em>{importMode === "table" ? "ACTIVE" : "MULTI-ROW"}</em>
           </button>
-          <button type="button" role="tab" aria-selected={importMode === "profile"} className={importMode === "profile" ? "active" : ""} onClick={() => { setImportMode("profile"); setAttributePlayer(""); setError(""); setStatus(""); }}>
-            <strong>Full Player Profile</strong><small>Paste full profile text, including the attribute values</small>
+          <button type="button" role="radio" aria-checked={importMode === "profile"} className={importMode === "profile" ? "active" : ""} onClick={() => { setImportMode("profile"); setAttributePlayer(""); setError(""); setStatus(""); }}>
+            <span className="sv-mode-title"><i aria-hidden="true"/> <strong>Full Player Profile</strong></span><small>Paste full profile text, including the attribute values</small><em>{importMode === "profile" ? "ACTIVE" : "SINGLE PLAYER"}</em>
           </button>
         </div>
-        {importMode === "table" ? <div className="sv-import sv:space-y-3">
-          <label htmlFor="sv-table-paste">Player table text</label>
-          <p className="sv-muted" id="sv-table-guide">Paste the first table view, then put ===NEXT=== on its own line before the scrolled view. Repeat for further pairs.</p>
-          <textarea id="sv-table-paste" aria-describedby="sv-table-guide" value={source} onChange={(event) => setSource(event.target.value)} rows={7} spellCheck={false} />
-          <button className="sv-button sv-primary" onClick={parse} disabled={!source.trim()}>Preview table</button>
-        </div> : <div className="sv-import-help"><p>Paste a full player profile to extract attributes, footedness, contract, value and season figures. The preview will suggest an existing player match or let you save a new player to My Squad or Transfer Targets. You can review the calculated ratings or enter a known CA, PA, or PA range.</p></div>}
+        {importMode === "table" ? <div className="sv-import sv-import-console">
+          <div className="sv-editor-top"><div><label htmlFor="sv-table-paste">Player table text</label><p className="sv-muted" id="sv-table-guide">Paste the first table view, then put <code>===NEXT===</code> on its own line before the scrolled view. Repeat for further pairs.</p></div><div className="sv-editor-tools"><span>{source ? source.split(/\r?\n/).length : 0} LINES · {source.length} CHARS</span><button type="button" onClick={() => setSource("Name\tPos\tAge\tClub\tNation\nEstêvão\tAM (RC)\t19\tChelsea\tBRA\nB. Šeško\tST (C)\t23\tRB Leipzig\tSVN\n===NEXT===\nCA\tPA\tValue\tWage\tContract\n70\t85-88\t£99M\t£70K p/w\t30/6/2030\n79\t86-89\t£74M\t£85K p/w\t30/6/2029")}>Load sample</button><button type="button" onClick={() => setSource("")}>Clear</button></div></div>
+          <textarea id="sv-table-paste" aria-describedby="sv-table-guide" value={source} onChange={(event) => setSource(event.target.value)} rows={11} spellCheck={false} placeholder={"Name\tPos\tAge\tClub\nEstêvão\tAM (RC)\t19\tChelsea\n===NEXT===\nValue\tWage\tContract\n£99M\t£70K p/w\t30/6/2030"} />
+          <div className="sv-editor-footer"><span>ⓘ Parsed players are staged locally before saving to your club database.</span><button className="sv-button sv-primary" onClick={parse} disabled={!source.trim()}>▦　Preview table</button></div>
+        </div> : <div className="sv-import-help"><p>Paste a full player profile to extract attributes, footedness, contract, value and season figures. The preview will suggest an existing player match or let you save a new player to My Squad or Transfer Targets. Review the calculated CA and PA by position before saving.</p></div>}
       </section> : null}
 
       {attributePlayer !== null ? <AttributeEditor key={attributePlayer} initial={editing} players={players} list={list}
@@ -347,11 +334,8 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
                       {warning && <small>{warning}</small>}
                     </td>;
                   })}
-                  <td><AbilityInput label={row.values.name || `Row ${index + 1}`}
-                    saved={reviewPlayer} draft={row.abilityDraft ?? {}}
-                    ratings={reviewScores[index]} onChange={(abilityDraft) => setReview((current) => current && {
-                      ...current, rows: current.rows.map((item, i) => i === index ? { ...item, abilityDraft } : item),
-                    })} /></td>
+                  <td><RatingBadge field="ca" ratings={reviewScores[index]} />{" "}
+                    <RatingBadge field="pa" ratings={reviewScores[index]} /></td>
                   {!review.id && <td><button className="sv-button" aria-label={`Skip ${row.values.name || `row ${index + 1}`}`}
                     onClick={() => { setAccept(false); setReview({ ...review, rows: review.rows.filter((_, i) => i !== index) }); }}>Skip</button></td>}
                 </tr>
@@ -361,7 +345,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
           {!!warningCount && <label className="sv-check"><input type="checkbox" checked={accept} onChange={(event) => setAccept(event.target.checked)} /> Save with remaining highlighted fields</label>}
           {missingName && <p className="sv-note">Enter a valid name for each player or skip the row.</p>}
           <div className="sv:flex sv:flex-wrap sv:gap-2">
-            <button className="sv-button sv-primary" disabled={!ready || !review.rows.length || missingName || invalidReviewPA || (!!warningCount && !accept)} onClick={save}>Save reviewed players</button>
+            <button className="sv-button sv-primary" disabled={!ready || !review.rows.length || missingName || (!!warningCount && !accept)} onClick={save}>Save reviewed players</button>
             <button className="sv-button" onClick={() => { setReview(null); setError(""); setStatus(""); }}>Cancel review</button>
           </div>
         </section>
@@ -399,7 +383,8 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
             </table></div>
             <div className="sv-comparison-attributes">
               {comparisonColumns.map((player) => player ? <section key={player.id}>
-                <h3>{player.values.name} · Attributes</h3>
+                <h3>{player.values.name}</h3>
+                <PositionRatings ratings={scores.get(player.id)!} />
                 <PlayerAttributesGrid position={player.values.position} attributes={player.profile?.attributes}
                   leftFoot={player.details?.leftFoot} rightFoot={player.details?.rightFoot} />
               </section> : null)}
@@ -432,7 +417,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
               </select>
               {!!comparisons.filter(Boolean).length && <button className="sv-button" onClick={() => setTab("compare")}>Compare selected ({comparisons.filter(Boolean).length})</button>}
             </div>
-            {!!visible.length && <p className="sv-muted sv-rating-key">CA and PA are out of 200. Est. marks baseline CA. PA is estimated unless marked Manual.</p>}
+            {!!visible.length && <p className="sv-muted sv-rating-key">CA and PA use a 1–100 scale. The table shows the primary position.</p>}
             {visible.length ? <div className="sv-scroll" tabIndex={0} aria-label={labels[list] + " player table"}>
               <table className="sv-table">
                 <thead><tr>{tableFields.map((field) => <th key={field} scope="col" aria-sort={sort.field === field ? sort.descending ? "descending" : "ascending" : undefined}>

@@ -1,56 +1,42 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recommendedCA, rcaWeights, weakerFoot } from "../../src/features/player-ratings/rca.ts";
+import { profilePositions, weakerFoot } from "../../src/features/player-ratings/rca.ts";
 
-function uniform(value) {
-  return Object.fromEntries(Object.keys(rcaWeights).map((attribute) => [attribute, String(value)]));
-}
-
-test("RCA uses midpoint scaling and clamps at the limits", () => {
-  for (const [attribute, ca] of [[1, 0], [10, 46], [20, 200]]) {
-    for (const position of ["GK", "D (C)", "D (L)", "D (R)", "WB (R)", "WB (L)", "DM", "M (C)", "AM (R)", "AM (L)", "AM (C)", "ST (C)"]) {
-      assert.equal(recommendedCA(position, uniform(attribute), String(attribute)).ca, ca);
-    }
-  }
+test("combined positions expand into individual positions and bare ST is recognized", () => {
+  assert.deepEqual(profilePositions("DM, D/WB (RL), AM (C), ST"),
+    ["DM", "D (R)", "D (L)", "WB (R)", "WB (L)", "AM (C)", "ST (C)"]);
+  assert.deepEqual(profilePositions("ST (C)"), ["ST (C)"]);
 });
 
-test("position weights and weak foot change the result; free attributes do not", () => {
-  const player = { ...uniform(10), Pace: "18", Flair: "20" };
-  assert.ok(recommendedCA("AM (R)", player, "10").ca > recommendedCA("D (C)", player, "10").ca);
-  assert.equal(recommendedCA("AM (L)", player, "10").ca, recommendedCA("AM (R)", player, "10").ca);
-  assert.equal(recommendedCA("ST (C)", { ...player, Flair: "1" }, "10").ca, recommendedCA("ST (C)", player, "10").ca);
-  assert.ok(recommendedCA("ST (C)", player, "Strong").ca > recommendedCA("ST (C)", player, "Weak").ca);
-  assert.equal(weakerFoot("Very Strong"), 19);
+test("weak-foot descriptions still load for player notes", () => {
+  assert.deepEqual(["Very Weak", "Weak", "Reasonable", "Fairly Strong", "Strong", "Very Strong"].map(weakerFoot),
+    [3, 7, 10, 13, 16, 19]);
 });
 
-test("missing weighted inputs prevent calculation except for documented foot and keeper Heading assumptions", () => {
-  const player = uniform(10);
-  delete player.Heading;
-  assert.equal(recommendedCA("ST (C)", player, ""), null);
-  assert.deepEqual(recommendedCA("GK", player, ""), {
-    ca: 46, assumptions: ["Hidden goalkeeper Heading assumed 10/20.", "Unknown weak foot treated as Reasonable (+2.5 CA)."],
-  });
-  assert.equal(recommendedCA("GK", { ...player, Reflexes: "12–16" }, ""), null);
-});
-
-test("RCA takes the per-attribute maximum across listed positions and caps versatility", () => {
-  const attributes = { ...uniform(13), Crossing: "20", Vision: "19", Marking: "20", Pace: "8" };
-  const combined = recommendedCA("AM (RC)", attributes, ["Very Strong", "Weak"]);
-  assert.deepEqual(combined, recommendedCA(["AM (R)", "AM (C)", "AM (C)"], attributes, "Weak"));
-  assert.notEqual(combined.ca, Math.max(recommendedCA("AM (R)", attributes, "Weak").ca,
-    recommendedCA("AM (C)", attributes, "Weak").ca));
-  const base = recommendedCA("AM (R)", uniform(13), "Weak").ca;
-  assert.equal(recommendedCA(["AM (R)", "AM (L)", "AM (C)", "ST (C)"], uniform(13), "Weak").ca, base + 2);
-  assert.equal(recommendedCA("AM (R)", { ...attributes, Determination: "20", Flair: "20", "Natural Fitness": "20" }, "Weak").ca,
-    recommendedCA("AM (R)", attributes, "Weak").ca);
-});
-
-test("weak-foot labels add the requested fixed CA costs", () => {
-  const labels = ["Very Weak", "Weak", "Reasonable", "Fairly Strong", "Strong", "Very Strong"];
-  const costs = [0, 1, 2.5, 4, 5, 6];
-  const attributes = uniform(12);
-  const midpoint = 12 * 5 - 2.5;
-  labels.forEach((label, index) => {
-    assert.equal(recommendedCA("ST (C)", attributes, label).ca, Math.round(midpoint * 5.5 - 217.5 + costs[index]));
-  });
+test("the development history round-trips and uses the newest eligible value for the same position", async () => {
+  const { decodePlayers, saveRatingSnapshot } = await import("../../src/features/squad-viewer/player-storage.ts");
+  const { playerRatings } = await import("../../src/features/squad-viewer/ratings.ts");
+  const { weights } = await import("../../src/features/player-ratings/ca-pa-config.ts");
+  const { empty } = await import("../../src/features/squad-viewer/parser.ts");
+  const player = {
+    id: "one", list: "squad", values: { ...empty(), name: "Example Player", position: "GK", age: "23" },
+    profile: { attributes: Object.fromEntries(weights.GK.map(([name]) => [name, "10"])) },
+    development: { playingTime: 0, youthTraining: false, facilities: "poor" }, gameDate: "2030-02-28",
+    ratingHistory: [
+      { date: "2029-06-01", positions: { GK: 45 } },
+      { date: "2029-08-28", positions: { GK: 49.25 } },
+      { date: "2029-08-29", positions: { GK: 70 } },
+      { date: "2029-08-28", positions: { "D (C)": 95 } },
+    ],
+  };
+  const saved = saveRatingSnapshot(player);
+  const [loaded] = decodePlayers(JSON.stringify({ version: 1, players: [saved] }));
+  assert.deepEqual(loaded.development, player.development);
+  assert.deepEqual(loaded.ratingHistory.at(-1), { date: "2030-02-28", positions: { GK: 50 } });
+  const checked = playerRatings(loaded.values, loaded.profile, loaded).byPosition[0];
+  assert.equal(checked.stalled, true);
+  assert.equal(checked.ca, 50);
+  assert.equal(checked.paLow, null);
+  assert.equal(playerRatings({ ...loaded.values, age: "24" }, loaded.profile, loaded).byPosition[0].stalled, false);
+  assert.equal(playerRatings(loaded.values, loaded.profile, { ...loaded, ratingHistory: [] }).byPosition[0].stalled, false);
 });
