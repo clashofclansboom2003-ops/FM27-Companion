@@ -121,34 +121,34 @@ export function pairAttributeBlocks(lines: string[], conflicts = new Set<string>
   }
   const paired = lines.flatMap((line) => joinedLabels(line) ?? [line]);
   for (const [group, { heading, boundary }] of detachedGroups.entries()) {
-    const start = lines.findIndex((line) => [heading.toLowerCase(), heading.toLowerCase() + "attributes"].includes(clean(line)));
+    const start = paired.findIndex((line) => [heading.toLowerCase(), heading.toLowerCase() + "attributes"].includes(clean(line)));
     if (start < 0) continue;
     const names = groups[group];
     const labels: number[] = [];
     let cursor = start + 1;
-    while (cursor < lines.length && labels.length < names.length) {
-      const label = clean(lines[cursor]);
-      if (attributeName(lines[cursor]) === names[labels.length]) labels.push(cursor);
+    while (cursor < paired.length && labels.length < names.length) {
+      const label = clean(paired[cursor]);
+      if (attributeName(paired[cursor]) === names[labels.length]) labels.push(cursor);
       else if (group !== 0 || label !== "setpieces") break;
       cursor++;
     }
     if (labels.length !== names.length) continue;
 
-    const limit = lines.findIndex((line, index) => index >= cursor && boundary.test(line));
-    const end = limit < 0 ? lines.length : limit;
+    const limit = paired.findIndex((line, index) => index >= cursor && boundary.test(line));
+    const end = limit < 0 ? paired.length : limit;
     let runStart = cursor;
     let stackStart = -1;
     let stackEnd = -1;
     for (let index = cursor; index < end; index++) {
-      if (group === 2 && stackEnd >= 0 && /^Goalkeeping\b/i.test(lines[index])) break;
-      if (!attributeValue(lines[index]) && !unknownValue.test(lines[index])) runStart = index + 1;
+      if (group === 2 && stackEnd >= 0 && /^Goalkeeping\b/i.test(paired[index])) break;
+      if (!attributeValue(paired[index]) && !unknownValue.test(paired[index])) runStart = index + 1;
       else if (index - runStart + 1 >= names.length) {
         stackStart = runStart;
         stackEnd = index + 1;
       }
     }
     if (stackEnd < 0) continue;
-    const stack = lines.slice(stackStart, stackEnd);
+    const stack = paired.slice(stackStart, stackEnd);
     // Live Text sometimes adds a small stray number before the complete number
     // column. Other count mismatches are ambiguous; leave the group for review.
     const values = stack.length === names.length ? stack :
@@ -203,6 +203,10 @@ export function parseAttributes(text: string) {
       // A stray 7 can appear immediately before a field's real value in a
       // row-wise three-column read. Keep the following value with the label.
       record(parts[i].field, parts[end + 1].value);
+    } else if (next > end) {
+      // Keep ambiguous OCR number runs visible for manual correction instead
+      // of silently omitting the affected label or shifting its value.
+      for (let j = i; j < end; j++) conflicts.add(parts[j].field);
     }
     i = next;
   }

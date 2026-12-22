@@ -264,12 +264,29 @@ Work Rate
 12
 10
 13
-Physical`;
+Physical
+Acceleration
+Agility
+Balance
+Jumping Reach
+Natural Fitness
+Pace
+Stamina
+Strength
+14
+15
+16
+12
+15
+14
+11
+18`;
   assert.deepEqual(parseAttributes(text).profile.attributes, {
     Aggression: "10", Anticipation: "14", Bravery: "11", Composure: "11",
     Concentration: "12", Decisions: "12", Determination: "13", Flair: "9",
     Leadership: "11", "Off The Ball": "15", Positioning: "11", Teamwork: "12",
-    Vision: "10", "Work Rate": "13",
+    Vision: "10", "Work Rate": "13", Acceleration: "14", Agility: "15", Balance: "16",
+    "Jumping Reach": "12", "Natural Fitness": "15", Pace: "14", Stamina: "11", Strength: "18",
   });
 });
 
@@ -311,6 +328,12 @@ Physical`;
     "Aggression", "Anticipation", "Bravery", "Composure", "Concentration", "Decisions",
     "Determination", "Flair", "Leadership", "Off The Ball", "Positioning", "Teamwork", "Vision", "Work Rate",
   ]);
+});
+
+test("row-wise OCR flags unmatched numbers instead of silently dropping the label", () => {
+  const result = parseAttributes("Mental\nAggression\n8\n15\nPhysical");
+  assert.deepEqual(result.profile.attributes, {});
+  assert.deepEqual(result.conflicts, ["Aggression"]);
 });
 
 test("Apple Live Text keeps interleaved columns even when Info interrupts the attributes", () => {
