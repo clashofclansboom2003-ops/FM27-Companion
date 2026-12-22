@@ -143,3 +143,44 @@ test("backups skip existing IDs while preserving imported CA, PA, and stars on n
   assert.deepEqual(merged.players[1].paRange, { low: 145, high: 170 });
   assert.equal(merged.players[1].potentialWhite, 1);
 });
+
+test("young goalkeeper keeps white-star upside with CA 128, £15K wage and unknown value", async () => {
+  const { rcaWeights } = await import("../../src/features/player-ratings/rca.ts");
+  const attributes = Object.fromEntries(Object.keys(rcaWeights).filter((key) => key !== "Heading").map((key) => [key, "13"]));
+  const profile = { attributes, weakFoot: "Reasonable", preferredFoot: "" };
+  const values = { ...empty(), age: "21", position: "GK", wage: "£15K p/w", ability: "2.5", potential: "2.5" };
+  const options = { details: { transferValue: "—" }, potentialWhite: 1 };
+  const lower = playerRatings(values, profile, options);
+  const higher = playerRatings(values, profile, { ...options, potentialGold: 3.5 });
+  assert.equal(lower.calculatedCA, 128);
+  assert.equal(lower.paSource, "estimated");
+  assert.equal(lower.paFloor, 128);
+  assert.equal(lower.pa, 160);
+  assert.equal(ratingRange(lower), "128–164");
+  assert.equal(higher.pa, 162);
+  assert.ok(higher.paCeiling >= higher.pa && lower.paCeiling >= lower.pa);
+  assert.equal(playerRatings(values, profile, { ...options, potentialWhite: 0 }).pa, 128);
+  assert.equal(playerRatings(values, profile, { ...options, paOverride: 150 }).pa, 150);
+  assert.equal(playerRatings(values, profile, { ...options, paRange: { low: 140, high: 160 } }).pa, 150);
+});
+
+test("manual player fields survive version-1 storage and update the inputs used in ratings", async () => {
+  const { applyProfileDraft, invalidProfileDraft } = await import("../../src/features/squad-viewer/profile-edit.ts");
+  const { decodePlayers } = await import("../../src/features/squad-viewer/player-storage.ts");
+  const player = {
+    id: "keeper", list: "squad",
+    values: { ...empty(), name: "Example Keeper", position: "ST (C)", potential: "3.5", wage: "£15K p/w" },
+    details: { club: "Example FC" }, caOverride: 128, potentialWhite: 1,
+  };
+  const draft = { transferValue: "£40M", age: "21", positions: "GK", wage: "£27.5K p/w", reputation: "Continental" };
+  assert.equal(invalidProfileDraft(draft), false);
+  assert.equal(invalidProfileDraft({ transferValue: "value unknown" }), true);
+  const [saved] = decodePlayers(JSON.stringify({ version: 1, players: [applyProfileDraft(player, draft)] }));
+  assert.equal(saved.values.position, "GK");
+  assert.equal(saved.values.wage, "£27.5K p/w");
+  assert.equal(saved.details.transferValue, "£40M");
+  assert.equal(saved.details.club, "Example FC");
+  assert.equal(playerRatings(saved.values, saved.profile, saved).pa, 162);
+  assert.equal(applyProfileDraft(saved, { transferValue: "", wage: "" }).details.transferValue, undefined);
+  assert.equal(applyProfileDraft(saved, { wage: "" }).values.wage, "");
+});

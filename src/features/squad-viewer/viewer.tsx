@@ -11,6 +11,7 @@ import { profileValues } from "./profile-values";
 import type { AttributeProfile } from "./attribute-profile";
 import { readStars, withStars } from "./stars";
 import { StarPicker, StarStrip } from "./star-picker";
+import { applyProfileDraft } from "./profile-edit";
 import AbilityInput from "./ability-fields";
 import { abilityDraftIssue, applyAbilityDraft, type AbilityDraft } from "./ability-input";
 import { playerRatings, ratingRange, ratingFields, ratingLabels, type PlayerRatings, type RatingField } from "./ratings";
@@ -209,10 +210,10 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
     const id = newPlayer ? crypto.randomUUID() : target;
     const savedList = currentTarget?.list ?? destination;
     const name = profileValues(currentTarget?.values ?? empty(), details ?? {}).name;
-    const applyRatings = (player: Player): Player => withStars({
+    const applyRatings = (player: Player): Player => applyProfileDraft(withStars({
       ...player,
       ...applyAbilityDraft(player, ratingEdits.ability),
-    }, ratingEdits.stars ?? readStars(player.values, player));
+    }, ratingEdits.stars ?? readStars(player.values, player)), ratingEdits.details ?? {});
     if (persist((current) => {
       if (newPlayer) return [...current, applyRatings({ id, list: savedList, values: profileValues(empty(), details ?? {}), profile, details })];
       if (!current.some((player) => player.id === id)) throw new Error("Player missing");

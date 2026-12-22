@@ -14,6 +14,10 @@ import { PlayerStarPicker, StarStrip } from "@/features/squad-viewer/star-picker
 import AbilityInput from "@/features/squad-viewer/ability-fields";
 import { abilityDraftIssue, applyAbilityDraft, type AbilityDraft } from "@/features/squad-viewer/ability-input";
 
+import ProfileFields from "@/features/squad-viewer/profile-fields";
+import { applyProfileDraft, invalidProfileDraft, type ProfileDraft } from "@/features/squad-viewer/profile-edit";
+import { attributeValue } from "@/features/player-ratings/rca";
+
 import type { Values } from "@/features/squad-viewer/parser";
 
 type Column = { key: string; label: string; group: string };
@@ -46,12 +50,18 @@ export default function PlayerDatabase({ storageKey }: { storageKey: string }) {
   const scores=useMemo(()=>new Map(players.map(p=>[p.id,playerRatings(p.values,p.profile,p)])),[players]);
   const visible=players.filter(p=>{const score=scores.get(p.id);const searchable=[p.values.name,p.values.nation,p.details?.club].join(" ").toLowerCase();if(query&&!searchable.includes(query.toLowerCase()))return false;if(pool==="Exclude My Squad"&&p.list==="squad")return false;if(pool==="My Squad Only"&&p.list!=="squad")return false;if(pool==="Has Full Attributes Only"&&Object.keys(p.profile?.attributes||{}).length<10)return false;if(pos.length&&!pos.some(x=>p.values.position.includes(x)))return false;if(foot&&p.profile?.preferredFoot!==foot)return false;for(const [key,[min,max]] of Object.entries(limits)){const v=key==="ca"?score?.ca:key==="pa"?score?.pa:key==="gap"?score?.gap:key==="value"?transferValuePounds(p.details?.transferValue):key==="wage"?wageAmount(p.details?.wage || p.values.wage):key==="expiry"?number(p.details?.expiry||""):number(p.values[key as keyof Values]||"");if ((min || max) && (v == null || !Number.isFinite(v) || (min && v < Number(min)) || (max && v > Number(max))))return false}return requirements.every(r=>number(p.profile?.attributes[r.name]||"")>=Number(r.min||0))}).sort((a,b)=>a.values.name.localeCompare(b.values.name));
   const [abilityDraft, setAbilityDraft] = useState<AbilityDraft>({});
+  const [profileDraft, setProfileDraft] = useState<ProfileDraft>({});
+  const [attributeDraft, setAttributeDraft] = useState<Record<string, string>>({});
+  const [editingDetails, setEditingDetails] = useState(false);
   const [starDraft, setStarDraft] = useState<StarRatings>();
   const [starMessage, setStarMessage] = useState("");
 
   function openProfile(player: Player) {
     setStarDraft(undefined);
     setAbilityDraft({});
+    setProfileDraft({});
+    setAttributeDraft({});
+    setEditingDetails(false);
     setStarMessage("");
     setProfile(player);
   }
@@ -67,18 +77,36 @@ export default function PlayerDatabase({ storageKey }: { storageKey: string }) {
     setPlayers(next);
   }
 
+  const invalidAttributes = Object.keys(attributeDraft).filter((key) =>
+    attributeDraft[key] !== "" && !attributeValue(attributeDraft[key]));
+  const invalidDraft = !!abilityDraftIssue(abilityDraft) || invalidProfileDraft(profileDraft) || invalidAttributes.length > 0;
+
+  function applyDraft(player: Player): Player {
+    const profile = Object.keys(attributeDraft).length ? {
+      preferredFoot: player.profile?.preferredFoot ?? "",
+      weakFoot: player.profile?.weakFoot ?? "",
+      attributes: Object.fromEntries(Object.entries({ ...player.profile?.attributes, ...attributeDraft })
+        .filter(([, value]) => value !== "")),
+    } : player.profile;
+    return {
+      ...applyProfileDraft(starDraft ? withStars(player, starDraft) : player, profileDraft),
+      ...applyAbilityDraft(player, abilityDraft),
+      profile,
+    };
+  }
+
   function saveRatings(player: Player) {
-    if (abilityDraftIssue(abilityDraft)) return;
+    if (invalidDraft) return;
     try {
-      updatePlayer(player.id, (stored) => ({
-        ...(starDraft ? withStars(stored, starDraft) : stored),
-        ...applyAbilityDraft(stored, abilityDraft),
-      }));
+      updatePlayer(player.id, applyDraft);
       setStarDraft(undefined);
       setAbilityDraft({});
-      setStarMessage("Ratings saved.");
+      setProfileDraft({});
+      setAttributeDraft({});
+      setEditingDetails(false);
+      setStarMessage("Player profile saved.");
     } catch {
-      setStarMessage("Could not save these ratings. Reopen the profile and try again.");
+      setStarMessage("Could not save the player profile. Reopen it and try again.");
     }
   }
 
@@ -92,11 +120,11 @@ export default function PlayerDatabase({ storageKey }: { storageKey: string }) {
   }
 
   const activeProfile = players.find((player) => player.id === profile?.id);
-  const hasDraft = !!starDraft || Object.keys(abilityDraft).length > 0;
-  const profileRatings = activeProfile && (hasDraft ? (() => {
-    const draft = starDraft ? withStars(activeProfile, starDraft) : activeProfile;
-    return playerRatings(draft.values, draft.profile, { ...draft, ...applyAbilityDraft(draft, abilityDraft) });
-  })() : scores.get(activeProfile.id));
+  const hasDraft = !!starDraft || [abilityDraft, profileDraft, attributeDraft].some((draft) => Object.keys(draft).length);
+  const previewProfile = activeProfile && (hasDraft ? applyDraft(activeProfile) : activeProfile);
+  const profileRatings = previewProfile && (hasDraft
+    ? playerRatings(previewProfile.values, previewProfile.profile, previewProfile)
+    : scores.get(previewProfile.id));
 
   const groupsByName=["General","Ability & Value","Performance","Technical","Mental","Physical","Goalkeeping"];
   function display(p:Player,key:string, ratings = scores.get(p.id)){
@@ -128,9 +156,18 @@ export default function PlayerDatabase({ storageKey }: { storageKey: string }) {
     }} />
     {profileRatings && <AbilityInput label="Player profile" saved={activeProfile} draft={abilityDraft}
       ratings={profileRatings} onChange={setAbilityDraft} />}
-    {hasDraft && <button className="db-reset" disabled={!!abilityDraftIssue(abilityDraft)}
-      onClick={() => saveRatings(activeProfile)}>Save ratings</button>}
+    <button className="db-reset" aria-expanded={editingDetails} onClick={() => setEditingDetails(!editingDetails)}>
+      {editingDetails ? "Hide profile fields" : "Edit details and attributes"}
+    </button>
+    {editingDetails && <ProfileFields values={activeProfile.values} details={activeProfile.details}
+      draft={profileDraft} onChange={setProfileDraft} />}
+    {hasDraft && <button className="db-reset" disabled={invalidDraft}
+      onClick={() => saveRatings(activeProfile)}>Save player changes</button>}
     {starMessage && <p role="status">{starMessage}</p>}
-    <h3>Attributes</h3><PlayerAttributesGrid position={activeProfile.values.position} attributes={activeProfile.profile?.attributes} leftFoot={activeProfile.details?.leftFoot} rightFoot={activeProfile.details?.rightFoot}/><button className="db-move" onClick={()=>move(activeProfile)}>{activeProfile.list==="squad"?"Add to Transfer Targets":"Move to My Squad"}</button></section></div>}
+    <h3>Attributes</h3><PlayerAttributesGrid position={previewProfile?.values.position || activeProfile.values.position}
+      attributes={editingDetails ? { ...activeProfile.profile?.attributes, ...attributeDraft } : previewProfile?.profile?.attributes}
+      leftFoot={activeProfile.details?.leftFoot} rightFoot={activeProfile.details?.rightFoot}
+      invalidAttributes={invalidAttributes} onAttributeChange={editingDetails ? (name, value) =>
+        setAttributeDraft((draft) => ({ ...draft, [name]: value })) : undefined} /><button className="db-move" onClick={()=>move(activeProfile)}>{activeProfile.list==="squad"?"Add to Transfer Targets":"Move to My Squad"}</button></section></div>}
   </section>
 }

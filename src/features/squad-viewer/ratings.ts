@@ -69,11 +69,19 @@ export function estimatePotential(ca: number | null, values: Values, details?: P
     return minimum + confidence * (maximum - minimum);
   };
   const gold = tier(potentialGold);
-  const weightedCeiling = gold + .75 * (tier(total) - gold);
+  const goldFloor = Math.max(ca, gold);
+  const fullTier = tier(total);
+  const scoutingCeiling = gold + .75 * (fullTier - gold);
+  // A relative scouting signal can still indicate growth when its absolute gold tier
+  // is already below the player's CA. Taper this allowance with age and extra stars.
+  const whiteShare = 2 * potentialWhite / (1 + potentialWhite);
+  const remainingTierHeadroom = Math.max(0, fullTier - ca);
+  const developmentCeiling = ca + Math.min((14 + 40 * youth) * whiteShare, 3 * remainingTierHeadroom);
+  const ceiling = Math.min(200, Math.max(goldFloor, scoutingCeiling, developmentCeiling));
   return {
-    floor: clampAbility(Math.max(ca, gold)),
-    ceiling: clampAbility(Math.max(ca, weightedCeiling)),
-    estimate: clampAbility(Math.max(ca, gold + .9 * (weightedCeiling - gold))),
+    floor: clampAbility(goldFloor),
+    ceiling: clampAbility(ceiling),
+    estimate: clampAbility(goldFloor + .9 * (ceiling - goldFloor)),
   };
 }
 

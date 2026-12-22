@@ -16,7 +16,10 @@ import PlayerAttributesGrid from "@/components/player-attributes-grid";
 
 import type { ProfileList, ProfileTarget } from "./player-storage";
 
-export type RatingEdits = { ability?: AbilityDraft; stars?: StarRatings };
+import ProfileFields from "./profile-fields";
+import { applyProfileDraft, invalidProfileDraft, type ProfileDraft } from "./profile-edit";
+
+export type RatingEdits = { details?: ProfileDraft; ability?: AbilityDraft; stars?: StarRatings };
 const listLabels = { squad: "My Squad", targets: "Transfer Targets" };
 
 export default function AttributeEditor({ initial, players, list, allowScreenshot = false, onSave, onCancel }: {
@@ -31,6 +34,7 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
   useEffect(() => { heading.current?.focus(); }, []);
 
   const [text, setText] = useState("");
+  const [profileDraft, setProfileDraft] = useState<ProfileDraft>({});
   const [details, setDetails] = useState<ProfileDetails>(initial?.details ?? {});
   const [full, setFull] = useState(false);
   const [target, setTarget] = useState(initial?.id ?? "");
@@ -60,10 +64,14 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
   const [message, setMessage] = useState("");
   const matching = matchProfile(details, players);
   const player = players.find(({ id }) => id === target);
-  const base = full ? profileValues(player?.values ?? empty(), details) : player?.values ?? empty();
+  const profilePreview = applyProfileDraft({
+    values: full ? profileValues(player?.values ?? empty(), details) : player?.values ?? empty(),
+    details: full ? { ...player?.details, ...details } : player?.details,
+  }, profileDraft);
+  const base = profilePreview.values;
   const stars = starEdits ?? readStars(base, player);
   const { values } = withStars({ values: base }, stars);
-  const reviewDetails = full ? { ...player?.details, ...details } : player?.details;
+  const reviewDetails = profilePreview.details;
   const reviewProfile = full && player?.profile ? {
     attributes: { ...player.profile.attributes, ...draft.attributes },
     preferredFoot: draft.preferredFoot || player.profile.preferredFoot,
@@ -91,6 +99,7 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
       }
       const candidates = matchProfile(result.details, players);
       setDetails(result.details);
+      setProfileDraft({});
       setAbilityDraft(result.ability);
       setDraft(result.profile);
       setConflicts(result.conflicts);
@@ -124,6 +133,7 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
     try {
       onSave(normalizeProfile({ ...draft, attributes }), full ? details : undefined, target, destination, {
         ability: abilityDraft,
+        details: profileDraft,
         stars: starEdits,
       });
     } catch {
@@ -153,6 +163,11 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
           <p className="sv-muted" role="status">{scanStatus || "The screenshot stays in this browser."}</p>
         </div>}
         <button className="sv-button" disabled={!text.trim()} onClick={preview}>Preview attributes</button>
+        {!initial && !full && <button className="sv-button" onClick={() => {
+          chooseTarget("new");
+          setFull(true);
+          setMessage("");
+        }}>Enter player manually</button>}
         {message && <p role="status">{message}</p>}
       </div>
       {full && <div className="sv-import sv:space-y-3">
@@ -181,8 +196,14 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
           </label>
         </div>
       </div>}
+      {(full || initial) && <details open={full}>
+        <summary>Player details</summary>
+        <ProfileFields values={player?.values ?? empty()} details={full ? { ...player?.details, ...details } : player?.details}
+          draft={profileDraft} onChange={setProfileDraft} />
+      </details>}
       {!!Object.keys(details).length && <dl className="sv-profile-details">
-        {(Object.entries(details) as [ProfileField, string][]).filter(([key]) => !full || key !== "fullName")
+        {(Object.entries(details) as [ProfileField, string][]).filter(([key]) =>
+          !["fullName", "age", "positions", "club", "transferValue", "wage", "expiry", "reputation", "personality"].includes(key))
           .map(([key, value]) => <div key={key}><dt>{profileFields[key]}</dt><dd>{value}</dd></div>)}
       </dl>}
       <div className="sv-attribute-summary">
@@ -229,10 +250,10 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
         }} />
       <div className="sv:flex sv:flex-wrap sv:gap-2">
         <button className="sv-button sv-primary" onClick={save}
-          disabled={scanning || invalid || invalidPA || (!!draft.weakFoot && weakerFoot(draft.weakFoot) === undefined) || !!conflicts.length ||
-            (!full && !validCount && !draft.preferredFoot && !draft.weakFoot && !initial?.profile && !Object.keys(abilityDraft).length && starEdits === undefined) ||
+          disabled={scanning || invalid || invalidProfileDraft(profileDraft) || invalidPA || (!!draft.weakFoot && weakerFoot(draft.weakFoot) === undefined) || !!conflicts.length ||
+            (!full && !validCount && !draft.preferredFoot && !draft.weakFoot && !initial?.profile && !Object.keys(abilityDraft).length && !Object.keys(profileDraft).length && starEdits === undefined) ||
             !target || (target === "new" && !!issue("name", details.fullName?.trim() ?? ""))}>
-          Save attributes
+          Save player
         </button>
         <button className="sv-button" onClick={onCancel}>Cancel</button>
       </div>
