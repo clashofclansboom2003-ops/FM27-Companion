@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { attributeValue, footRatings, weakerFoot } from "../player-ratings/rca";
 import { attributeSections, normalizeProfile, parseAttributes, type AttributeProfile } from "./attribute-profile";
 import { paOverrideIssue, playerRatings } from "./ratings";
-import { empty, issue, type Values } from "./parser";
+import { empty, issue } from "./parser";
 import { isFullProfile, matchProfile, parseFullProfile, profileFields, type ProfileDetails, type ProfileField } from "./full-profile";
 import { profileValues } from "./profile-values";
 import { readStars, withStars, type StarRatings } from "./stars";
@@ -13,8 +13,8 @@ import { detectProfileStars } from "./star-detector";
 import PAInput from "./pa-input";
 import PlayerAttributesGrid from "@/components/player-attributes-grid";
 
-export type ProfileList = "squad" | "targets";
-export type ProfileTarget = StarRatings & { id: string; list: ProfileList; values: Values; profile?: AttributeProfile; details?: ProfileDetails; paOverride?: number };
+import type { ProfileList, ProfileTarget } from "./player-storage";
+
 export type RatingEdits = { paOverride?: number | null; stars?: StarRatings };
 const listLabels = { squad: "My Squad", targets: "Transfer Targets" };
 

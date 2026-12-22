@@ -5,14 +5,16 @@ import Link from "next/link";
 import PlayerAttributesGrid from "@/components/player-attributes-grid";
 import { columns, empty, fields, issue, parseSquad, positions, wageAmount, type Draft, type Field, type Values } from "./parser";
 
-import AttributeEditor, { type ProfileTarget, type RatingEdits } from "./attribute-editor";
-import { normalizeDetails, type ProfileDetails } from "./full-profile";
+import AttributeEditor, { type RatingEdits } from "./attribute-editor";
+import type { ProfileDetails } from "./full-profile";
 import { profileValues } from "./profile-values";
-import { normalizeProfile, type AttributeProfile } from "./attribute-profile";
+import type { AttributeProfile } from "./attribute-profile";
 import { readStars, withStars } from "./stars";
 import { StarPicker, StarStrip } from "./star-picker";
 import PAInput from "./pa-input";
 import { paOverrideIssue, playerRatings, ratingFields, ratingLabels, type PlayerRatings, type RatingField } from "./ratings";
+
+import { decodePlayers, type ProfileTarget } from "./player-storage";
 
 type List = "squad" | "targets";
 type Tab = List | "compare";
@@ -34,27 +36,6 @@ function RatingBadge({ field, ratings }: { field: RatingField; ratings?: PlayerR
   return <span className={`sv-rating sv-rating-${field}`} title={title}>
     {field === "gap" ? "+" : ""}{value}{estimatedCA && <small>Est.</small>}{field === "pa" && ratings.paSource === "manual" && <small>Manual</small>}
   </span>;
-}
-
-function decode(value: string): Player[] {
-  const data = JSON.parse(value);
-  if (data?.version !== 1 || !Array.isArray(data.players)) throw new Error();
-  const seen = new Set<string>();
-  return data.players.map((player: Player) => {
-    if (!player || typeof player.id !== "string" || !player.id || seen.has(player.id) ||
-      !["squad", "targets"].includes(player.list) ||
-      !columns.every((field) => typeof player.values?.[field] === "string" && player.values[field].length <= 150) ||
-      issue("name", player.values.name)) throw new Error();
-    if (player.paOverride !== undefined && (typeof player.paOverride !== "number" ||
-      paOverrideIssue(String(player.paOverride), null))) throw new Error();
-    seen.add(player.id);
-    return {
-      id: player.id, list: player.list, values: player.values, paOverride: player.paOverride,
-      ...readStars(player.values, player),
-      profile: player.profile === undefined ? undefined : normalizeProfile(player.profile),
-      details: player.details === undefined ? undefined : normalizeDetails(player.details),
-    };
-  });
 }
 
 function show(field: Field, value: string, player?: Player) {
@@ -86,7 +67,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
   useEffect(() => {
     try {
       const value = localStorage.getItem(storageKey);
-      setPlayers(value ? decode(value) : []);
+      setPlayers(value ? decodePlayers(value) : []);
       setReady(true);
     } catch {
       setError("The browser could not read your saved squad. Your existing storage has been kept.");
@@ -94,7 +75,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
     function sync(event: StorageEvent) {
       if (event.key !== storageKey) return;
       try {
-        setPlayers(event.newValue ? decode(event.newValue) : []);
+        setPlayers(event.newValue ? decodePlayers(event.newValue) : []);
       } catch {
         setError("The browser could not read an update from another tab.");
       }
@@ -123,7 +104,15 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
       if (isRating(field)) {
         return compareScore(a, b, field, descending) || a.values.name.localeCompare(b.values.name);
       }
-      const first = a.values[field], second = b.values[field];
+      const sortValue = (player: Player) => {
+        if (field === "ability" || field === "potential") {
+          const stars = readStars(player.values, player);
+          if (field === "ability") return String(stars.abilityGold ?? "");
+          return stars.potentialGold === undefined ? "" : String(stars.potentialGold + stars.potentialWhite);
+        }
+        return player.values[field];
+      };
+      const first = sortValue(a), second = sortValue(b);
       if (!first || !second) return Number(!first) - Number(!second);
       const order = field === "wage" ? wageAmount(first) - wageAmount(second) :
         numeric.has(field) ? +first - +second : first.localeCompare(second, undefined, { numeric: true });
@@ -149,7 +138,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
   function persist(update: (current: Player[]) => Player[], message: string | (() => string)) {
     try {
       const latest = localStorage.getItem(storageKey);
-      const next = update(latest ? decode(latest) : []);
+      const next = update(latest ? decodePlayers(latest) : []);
       localStorage.setItem(storageKey, JSON.stringify({ version: 1, players: next }));
       setPlayers(next);
       setError("");
@@ -249,7 +238,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
     event.target.value = "";
     if (!file) return;
     try {
-      const backup = decode(await file.text());
+      const backup = decodePlayers(await file.text());
       let added = 0;
       persist((current) => {
         const ids = new Set(current.map(({ id }) => id));

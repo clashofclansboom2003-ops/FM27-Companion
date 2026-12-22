@@ -19,13 +19,14 @@ export function readStars(values: { ability: string; potential: string }, saved:
 }
 
 export function withStars<T extends { values: { ability: string; potential: string } }>(player: T, stars: StarRatings): T & StarRatings {
+  const normalized = readStars({ ability: "", potential: "" }, stars);
   return {
     ...player,
-    ...stars,
+    ...normalized,
     values: {
       ...player.values,
-      ability: String(stars.abilityGold ?? ""),
-      potential: String(stars.potentialGold ?? ""),
+      ability: String(normalized.abilityGold ?? ""),
+      potential: String(normalized.potentialGold ?? ""),
     },
   };
 }

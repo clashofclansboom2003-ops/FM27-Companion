@@ -3,6 +3,8 @@ import { positionPattern, profilePositions, weakerFoot } from "../player-ratings
 import { pairAttributeBlocks, parseAttributes } from "./attribute-profile.ts";
 import { personalities } from "./parser.ts";
 
+import { findTransferValue } from "./transfer-value.ts";
+
 export const profileFields = {
   fullName: "Full Name", positions: "Positions", age: "Age", club: "Club", squadStatus: "Squad Status",
   transferValue: "Transfer Value", wage: "Wage", expiry: "Contract Expiry", leftFoot: "Left Foot",
@@ -23,7 +25,6 @@ const conditions = ["Peak", "Match Sharp", "Very Good", "Good", "Fair", "Tired",
 const footPattern = /Very\s+Strong|Fairly\s+Strong|Very\s+Weak|Reasonab(?:le|\.{0,3}|…)|Strong|Weak|\b(?:20|1\d|[1-9])\b/gi;
 const roleCodes = /^(?:AF|AM|AP|B2B|BBM|BPD|BW[BD]|BWM|CAR|CB|CF|CHM|CM|CWB|DM|DLP|DLF|DP|DW|EG|FB|F9|GK|HB|IF|IFB|IWB|IW|LIB|MEZ|NFB|NCB|NCD|P|PF|PM|R[A-Z]{1,2}|SEG|SK|SS|SV|T|TF|TM|TRQ|VOL|W|WB|WCB|WF|WFD|WM|WP)$/i;
 const roleName = /^(?=.{4,60}$)(?:[\p{L}][\p{L}'’ -]*\s)?(?:Full[- ]Back|Wing[- ]Back|Defender|Centre[- ]Back|Center[- ]Back|Midfielder|Forward|Striker|Winger|Playmaker|Goalkeeper|Half[- ]Back|Libero|Mezzala|Regista|Poacher|Segundo Volante|Enganche|Trequartista|Ramdeuter|Raumdeuter|Roaming Playmaker|False Nine|False 9)$/iu;
-const money = /£\s*\d[\d,]*(?:\.\d+)?\s*[MK]\b/gi;
 const wage = /£\s*\d[\d,]*(?:\.\d+)?\s*[MK]?\s*p\s*\/\s*w\b/i;
 const date = /\b\d{1,2}[/.]\d{1,2}[/.]\d{4}\b/;
 const height = /\b(?:[3-8]'\s*(?:1[01]|[0-9])"?|[12][0-9]{2}\s*cm)\b"?/i;
@@ -169,8 +170,8 @@ export function parseFullProfile(text: string) {
       if (club && /^[\p{L}\p{M}\d .’'&()/\-]+$/u.test(club)) details.club ??= club;
       const pay = line.match(wage);
       if (pay) details.wage = pay[0].replace(/\s/g, "").replace(/p\/w$/i, " p/w");
-      const value = [...line.matchAll(money)].find((match) => !pay || match.index !== pay.index);
-      if (value) details.transferValue = value[0].replace(/\s/g, "");
+      const value = findTransferValue(pay ? line.replace(pay[0], "") : line);
+      if (value) details.transferValue = value;
       if (pay || /^(?:Contract Expir(?:y|es)|Expires)\b/i.test(line) || wage.test(previous)) {
         const end = (pay ? line.slice(pay.index! + pay[0].length) : line).match(date)?.[0] ??
           (/^Contract Expir(?:y|es)$/i.test(line) ? next.match(date)?.[0] : undefined);

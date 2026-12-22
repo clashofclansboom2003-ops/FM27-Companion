@@ -40,3 +40,38 @@ test("a manual ceiling survives scoring and floors effective PA at CA", () => {
   assert.equal(paOverrideIssue("", 170), "");
   assert.equal(paOverrideIssue("170", 170), "");
 });
+
+test("only CA-weighted attributes are required and profile context fills missing squad fields", async () => {
+  const { rcaWeights, recommendedCA } = await import("../../src/features/player-ratings/rca.ts");
+  const attributes = Object.fromEntries(Object.entries(rcaWeights)
+    .filter(([, weights]) => weights[0] > 0).map(([name]) => [name, "13"]));
+  delete attributes.Heading;
+  const profile = { attributes, weakFoot: "", preferredFoot: "" };
+  const details = { positions: "GK", age: "21", transferValue: "£40M", leftFoot: "Strong", rightFoot: "Weak" };
+  const scores = playerRatings({ ...empty(), potential: "3.5" }, profile, { details, potentialWhite: 1 });
+  assert.equal(scores.calculated, true);
+  assert.equal(scores.ca, recommendedCA("GK", attributes, "Weak").ca);
+  assert.ok(scores.pa > scores.ca);
+});
+
+test("transfer value ranges retain market context rather than falling back to unknown value", () => {
+  const values = { ...empty(), age: "19", ability: "3.5", potential: "4.5" };
+  const range = playerRatings(values, undefined, { details: { transferValue: "£20M – £100M" } });
+  const midpoint = playerRatings(values, undefined, { details: { transferValue: "£60M" } });
+  assert.equal(range.pa, midpoint.pa);
+});
+
+test("scouting ranges respect the CA floor without creating growth above the weighted estimate", () => {
+  const values = { ...empty(), age: "21", ability: "5", potential: "3.5", wage: "£40K p/w" };
+  const result = playerRatings(values, undefined, { potentialWhite: 1 });
+  assert.equal(result.paFloor, result.ca);
+  assert.equal(result.pa, result.ca);
+  assert.ok(result.paCeiling >= result.pa);
+});
+
+test("full-profile text preserves a value range separately from wages", async () => {
+  const { parseFullProfile } = await import("../../src/features/squad-viewer/full-profile.ts");
+  const { details } = parseFullProfile("Example Player\nGK 21 y/o\n£20M – £100M £60K p/w");
+  assert.equal(details.transferValue, "£20M–£100M");
+  assert.equal(details.wage, "£60K p/w");
+});

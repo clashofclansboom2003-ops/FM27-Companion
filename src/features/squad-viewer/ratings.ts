@@ -1,8 +1,10 @@
 import { readStars, type StarRatings } from "./stars.ts";
-import { attributeValue, clampAbility, profilePositions, recommendedCA, weakerFoot } from "../player-ratings/rca.ts";
-import { attributeSections, type AttributeProfile } from "./attribute-profile.ts";
+import { clampAbility, profilePositions, recommendedCA, weakerFoot } from "../player-ratings/rca.ts";
+import type { AttributeProfile } from "./attribute-profile.ts";
 import type { ProfileDetails } from "./full-profile.ts";
 import { issue, wageAmount, type Field, type Values } from "./parser.ts";
+
+import { transferValuePounds } from "./transfer-value.ts";
 
 export const ratingLabels = { ca: "CA", pa: "PA", gap: "Growth Gap" };
 export type RatingField = keyof typeof ratingLabels;
@@ -40,7 +42,7 @@ const developmentBonus: Record<string, number> = {
 };
 
 export function estimatePotential(ca: number | null, values: Values, details?: ProfileDetails, saved?: StarRatings) {
-  const age = number("age", values.age);
+  const age = number("age", values.age) ?? number("age", details?.age ?? "");
   if (ca === null || age === null) return null;
   const { abilityGold, potentialGold, potentialWhite } = readStars(values, saved);
   const youth = unitInterval((27 - age) / 11);
@@ -53,25 +55,23 @@ export function estimatePotential(ca: number | null, values: Values, details?: P
     return { floor: ca, ceiling: ca, estimate: ca };
   }
 
-  const money = details?.transferValue?.match(/^£\s*([\d,.]+)\s*([KMB])?$/i);
-  const multiplier = { K: .001, M: 1, B: 1_000 }[money?.[2]?.toUpperCase() as "K" | "M" | "B"] ?? .000001;
-  const millions = money ? Number(money[1].replaceAll(",", "")) * multiplier : NaN;
-  const value = Number.isFinite(millions) ? unitInterval(Math.log1p(millions) / Math.log1p(150)) : 0.4;
-  const reputation = reputationWeights[details?.reputation?.toLowerCase() ?? ""] ?? 0.4;
+  const pounds = transferValuePounds(details?.transferValue);
+  const value = pounds === undefined ? 0.4 : unitInterval(Math.log1p(pounds / 1e6) / Math.log1p(150));
+  const reputation = reputationWeights[details?.reputation?.trim().toLowerCase() ?? ""] ?? 0.4;
   const personality = developmentBonus[(values.personality || details?.personality || "").trim().toLowerCase()] ?? 0;
   const confidence = unitInterval(0.35 * unitInterval((ca - 85) / 95) +
     0.25 * youth + 0.30 * value + 0.10 * reputation + personality);
   const tier = (stars: number) => {
     const [minimum, tierMax] = potentialTiers[stars * 2];
     const maximum = stars === 5 && age <= 20 && ca >= 160 ? 195 : tierMax;
-    return Math.max(ca, minimum + confidence * (maximum - minimum));
+    return minimum + confidence * (maximum - minimum);
   };
   const gold = tier(potentialGold);
   const weightedCeiling = gold + .75 * (tier(total) - gold);
   return {
-    floor: clampAbility(gold),
-    ceiling: clampAbility(weightedCeiling),
-    estimate: clampAbility(gold + .9 * (weightedCeiling - gold)),
+    floor: clampAbility(Math.max(ca, gold)),
+    ceiling: clampAbility(Math.max(ca, weightedCeiling)),
+    estimate: clampAbility(Math.max(ca, gold + .9 * (weightedCeiling - gold))),
   };
 }
 
@@ -84,15 +84,19 @@ export function paOverrideIssue(value: string, ca: number | null) {
 type RatingOptions = StarRatings & { details?: ProfileDetails; paOverride?: number };
 
 export function playerRatings(values: Values, profile?: AttributeProfile, { details, paOverride, ...stars }: RatingOptions = {}) {
-  const complete = profile && attributeSections(values.position, profile).slice(0, 3).flat().every((name) =>
-    (values.position === "GK" && name === "Heading") || attributeValue(profile.attributes[name] ?? ""));
+  const tablePositions = profilePositions(values.position);
   const listed = profilePositions(details?.positions);
-  const positions = listed.includes(values.position) ? listed : values.position;
+  // Prefer the full position list when it agrees with the table or supplies missing context.
+  const positions = !tablePositions.length || listed.some((position) => tablePositions.includes(position))
+    ? listed : tablePositions;
   const footPair = [details?.leftFoot ?? "", details?.rightFoot ?? ""];
   const foot = profile?.weakFoot || (footPair.every((rating) => weakerFoot(rating) !== undefined) ? footPair : "");
-  const rca = complete ? recommendedCA(positions, profile.attributes, foot) : null;
+  const rca = profile ? recommendedCA(positions, profile.attributes, foot) : null;
   const { abilityGold } = readStars(values, stars);
-  const ca = rca?.ca ?? baseline({ ...values, ability: String(abilityGold ?? "") });
+  const ca = rca?.ca ?? baseline({
+    ...values, ability: String(abilityGold ?? ""),
+    wage: issue("wage", values.wage) ? details?.wage ?? "" : values.wage,
+  });
   const potential = estimatePotential(ca, values, details, stars);
   const manual = paOverride !== undefined && !paOverrideIssue(String(paOverride), null);
   const pa = manual ? Math.max(ca ?? 1, paOverride) : potential?.estimate ?? null;

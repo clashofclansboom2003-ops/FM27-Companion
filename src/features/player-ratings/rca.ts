@@ -64,7 +64,7 @@ export const positionPattern = /\b(?:GK|DM|(?:D|WB|M|AM|ST)(?:\s*\/\s*(?:D|WB|M|
 export function profilePositions(text = "") {
   return [...text.matchAll(positionPattern)].flatMap(([position]) => {
     const normalized = positionText(position);
-    const split = normalized.match(/^([A-Z/]+) \(([RLC, ]+)\)$/);
+    const split = normalized.match(/^([A-Z/]+)\s*\(\s*([RLC, ]+)\)$/);
     if (!split) return [normalized];
     return split[1].split("/").flatMap((base) =>
       [...new Set(split[2].match(/[RLC]/g))].map((side) => `${base} (${side})`));
