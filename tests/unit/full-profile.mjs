@@ -188,6 +188,131 @@ First Touch 14`;
   });
 });
 
+test("Apple Live Text pairs a misspelled first attribute with its detached value column", () => {
+  const text = `Technical
+Grossing
+Dribbling
+Finishing
+First Touch
+Heading
+Long Shots
+Marking
+Passing
+Tackling
+Technique
+Set Pieces
+Corners
+Free Kick Taking
+Long Throws
+Penalty Taking
+WCB
+BCB
+AAM
+HAPPINESS
+FITNESS
+Actions
+7
+8
+8
+6
+10
+13
+8
+13
+11
+14
+10
+6
+12
+10
+8
+FORM
+Mental`;
+  assert.deepEqual(parseAttributes(text).profile.attributes, {
+    Crossing: "8", Dribbling: "8", Finishing: "6", "First Touch": "10", Heading: "13",
+    "Long Shots": "8", Marking: "13", Passing: "11", Tackling: "14", Technique: "10",
+    Corners: "6", "Free Kick Taking": "12", "Long Throws": "10", "Penalty Taking": "8",
+  });
+});
+
+test("Apple Live Text splits adjacent Mental labels before pairing their values", () => {
+  const text = `Mental
+Aggression
+Anticipation
+Bravery
+Composure
+Concentration
+Decisions
+Determination
+Flair
+Leadership
+Off The Ball
+Positioning Teamwork
+Vision
+Work Rate
+10
+14
+11
+11
+12
+12
+13
+9
+11
+15
+11
+12
+10
+13
+Physical`;
+  assert.deepEqual(parseAttributes(text).profile.attributes, {
+    Aggression: "10", Anticipation: "14", Bravery: "11", Composure: "11",
+    Concentration: "12", Decisions: "12", Determination: "13", Flair: "9",
+    Leadership: "11", "Off The Ball": "15", Positioning: "11", Teamwork: "12",
+    Vision: "10", "Work Rate": "13",
+  });
+});
+
+test("Apple Live Text leaves an overlong detached value block for manual review", () => {
+  const text = `Mental
+Aggression
+Anticipation
+Bravery
+Composure
+Concentration
+Decisions
+Determination
+Flair
+Leadership
+Off The Ball
+Positioning
+Teamwork
+Vision
+Work Rate
+8
+15
+8
+19
+12
+18
+10
+16
+7
+13
+8
+11
+7
+16
+13
+Physical`;
+  const result = parseAttributes(text);
+  assert.deepEqual(result.profile.attributes, {});
+  assert.deepEqual(result.conflicts, [
+    "Aggression", "Anticipation", "Bravery", "Composure", "Concentration", "Decisions",
+    "Determination", "Flair", "Leadership", "Off The Ball", "Positioning", "Teamwork", "Vision", "Work Rate",
+  ]);
+});
+
 test("Reece James receives separate ratings for both listed positions", () => {
   const { profile, details } = parseFullProfile(sample);
   const values = profileValues({ ...empty(), ability: "4.5", potential: "4.5" }, details);

@@ -210,7 +210,7 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
 
       </div>
       <PositionRatings ratings={ratings} />
-      {!!conflicts.length && <p className="sv-note">Multiple values found for {conflicts.join(", ")}. Check these against the source text.</p>}
+      {!!conflicts.length && <p className="sv-note">Some values could not be matched safely: {conflicts.join(", ")}. Check them against the source text before saving.</p>}
       <div className="sv-attribute-foot">
         <label className="sv-picker">Preferred Foot
           <select aria-label="Preferred Foot" value={draft.preferredFoot} onChange={(event) => {

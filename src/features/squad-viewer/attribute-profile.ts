@@ -9,6 +9,31 @@ export type AttributeProfile = {
 
 const names = [...new Set(groups.flat())];
 const fieldNames = new Map(names.map((name) => [clean(name), name]));
+function attributeName(line: string) {
+  const key = clean(line);
+  const exact = fieldNames.get(key);
+  if (exact) return exact;
+  // Apple Live Text occasionally substitutes one character in an attribute label
+  // (for example, "Grossing" for "Crossing"). Only accept an unambiguous,
+  // one-character OCR error on labels long enough to avoid weak short matches.
+  if (key.length < 6) return "";
+  const close = names.filter((name) => {
+    const candidate = clean(name);
+    if (Math.abs(candidate.length - key.length) > 1) return false;
+    let i = 0;
+    let j = 0;
+    let edits = 0;
+    while (i < key.length && j < candidate.length) {
+      if (key[i] === candidate[j]) { i++; j++; continue; }
+      if (++edits > 1) return false;
+      if (key.length >= candidate.length) i++;
+      if (candidate.length >= key.length) j++;
+    }
+    if (i < key.length || j < candidate.length) edits++;
+    return edits <= 1;
+  });
+  return close.length === 1 ? close[0] : "";
+}
 const preferred = "Preferred Foot";
 const weak = "Weak Foot";
 const left = "Left Foot";
@@ -67,13 +92,34 @@ function tokens(line: string) {
 }
 
 const detachedGroups = [
-  { heading: "Technical", boundary: /^(?:(?:Actions|Club|Current Ability|Mental|Physical|Info|Season Stats|Career Stats)\b|£)/i },
+  // Apple Live Text can emit the Technical labels first, then unrelated profile
+  // text, then the aligned number column. End at the next attribute section.
+  { heading: "Technical", boundary: /^(?:Mental|Physical|Goalkeeping|Info|Season Stats|Career Stats)\b/i },
   { heading: "Mental", boundary: /^(?:Physical|Goalkeeping|Info|Season Stats|Career Stats)\b/i },
   { heading: "Physical", boundary: /^(?:(?:Goalkeeper Rating\s*)?\d+\s*\/\s*10|Aerial Reach|Left Foot|Right Foot|Info|Season Stats|Career Stats)\b/i },
 ];
 
-export function pairAttributeBlocks(lines: string[]) {
-  const paired = [...lines];
+export function pairAttributeBlocks(lines: string[], conflicts = new Set<string>()) {
+  // Live Text sometimes joins adjacent labels on one line (for example,
+  // "Positioning Teamwork"). Split only a unique sequence of known labels.
+  function joinedLabels(line: string): string[] | undefined {
+    const key = clean(line);
+    const matches: string[][] = [];
+    function visit(offset: number, found: string[]) {
+      if (matches.length > 1) return;
+      if (offset === key.length) {
+        if (found.length > 1) matches.push(found);
+        return;
+      }
+      for (const name of names) {
+        const part = clean(name);
+        if (key.startsWith(part, offset)) visit(offset + part.length, [...found, name]);
+      }
+    }
+    visit(0, []);
+    return matches.length === 1 ? matches[0] : undefined;
+  }
+  const paired = lines.flatMap((line) => joinedLabels(line) ?? [line]);
   for (const [group, { heading, boundary }] of detachedGroups.entries()) {
     const start = lines.findIndex((line) => [heading.toLowerCase(), heading.toLowerCase() + "attributes"].includes(clean(line)));
     if (start < 0) continue;
@@ -82,7 +128,7 @@ export function pairAttributeBlocks(lines: string[]) {
     let cursor = start + 1;
     while (cursor < lines.length && labels.length < names.length) {
       const label = clean(lines[cursor]);
-      if (fieldNames.get(label) === names[labels.length]) labels.push(cursor);
+      if (attributeName(lines[cursor]) === names[labels.length]) labels.push(cursor);
       else if (group !== 0 || label !== "setpieces") break;
       cursor++;
     }
@@ -91,15 +137,27 @@ export function pairAttributeBlocks(lines: string[]) {
     const limit = lines.findIndex((line, index) => index >= cursor && boundary.test(line));
     const end = limit < 0 ? lines.length : limit;
     let runStart = cursor;
+    let stackStart = -1;
     let stackEnd = -1;
     for (let index = cursor; index < end; index++) {
       if (group === 2 && stackEnd >= 0 && /^Goalkeeping\b/i.test(lines[index])) break;
       if (!attributeValue(lines[index]) && !unknownValue.test(lines[index])) runStart = index + 1;
-      else if (index - runStart + 1 >= names.length) stackEnd = index + 1;
+      else if (index - runStart + 1 >= names.length) {
+        stackStart = runStart;
+        stackEnd = index + 1;
+      }
     }
     if (stackEnd < 0) continue;
-    // Use the last complete stack, keeping a leading icon number out of the mapping.
-    const values = lines.slice(stackEnd - names.length, stackEnd);
+    const stack = lines.slice(stackStart, stackEnd);
+    // Live Text sometimes adds a small stray number before the complete number
+    // column. Other count mismatches are ambiguous; leave the group for review.
+    const values = stack.length === names.length ? stack :
+      stack.length === names.length + 1 && /^\d+$/.test(stack[0]) && Number(stack[0]) <= 7
+        ? stack.slice(1) : [];
+    if (!values.length) {
+      names.forEach((name) => conflicts.add(name));
+      continue;
+    }
     labels.forEach((line, index) => { paired[line] = `${names[index]} ${values[index]}`; });
   }
   return paired;
@@ -112,7 +170,7 @@ export function parseAttributes(text: string) {
   const lines = text.normalize("NFKC").split(/\r?\n|[\t|]+/).map((line) =>
     line.replace(/[■#↑↓▲▼★☆*\p{Script=Han}く]/gu, " ").trim().replace(/\s+/g, " "),
   ).filter((line) => line && line !== "V");
-  const parts = pairAttributeBlocks(lines).flatMap((line) => {
+  const parts = pairAttributeBlocks(lines, conflicts).flatMap((line) => {
     const entries = line.match(inlineAttributes);
     if (entries && entries.length > 1 && clean(entries.join("")) === clean(line)) return entries;
     return [line];
