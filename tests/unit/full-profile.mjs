@@ -393,6 +393,9 @@ Flair
 14
 Strength
 14
+* 1 Traits
+Pace
+20
 Tackling
 18
 Leadership
@@ -401,6 +404,9 @@ Technique
 14
 Off The Ball
 13
+Goalkeeper Rating
+3/10
+Bans
 Positioning
 7
 16
@@ -408,10 +414,14 @@ Corners
 5
 Teamwork
 17
+Left Foot
+Right Foot
 Free Kick Taking
 8
 Vision
 13
+Weak
+Very Strong
 Long Throws
 4
 Work Rate
@@ -430,6 +440,8 @@ Penalty Taking
     Stamina: "20", Strength: "14",
   });
   assert.deepEqual(conflicts, []);
+  assert.equal(profile.preferredFoot, "Right");
+  assert.equal(profile.weakFoot, "Weak");
 });
 
 test("Reece James receives separate ratings for both listed positions", () => {

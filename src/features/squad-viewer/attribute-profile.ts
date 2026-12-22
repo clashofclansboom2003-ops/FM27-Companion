@@ -51,6 +51,7 @@ const attributeLabels = [...names, ...Object.keys(aliases).filter((key) => !/Foo
 const labelPattern = attributeLabels.sort((a, b) => b.length - a.length)
   .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
 const unknownValue = /^(?:[-–—]+|\?|N\/A)$/i;
+const footDescription = /^(?:Very Weak|Weak|Reasonable|Fairly Strong|Strong|Very Strong)$/i;
 const numberPattern = String.raw`\d+(?:\s*[-–]\s*\d+)?`;
 const slotPattern = String.raw`(?:${numberPattern}|[-–—]+|\?|N/A)`;
 const inlineAttributes = new RegExp(`(?:${labelPattern})(?:\\s*[:=]\\s*|\\s+)${slotPattern}`, "gi");
@@ -176,9 +177,13 @@ export function parseAttributes(text: string) {
     return [line];
   }).map(tokens);
 
+  let afterTraits = false;
   function record(field: string, value: string) {
     const previous = values.get(field);
     if (unknownValue.test(value)) return;
+    // A few profiles repeat attribute-like words as trait names near the footer
+    // (for example, a displayed "Pace 20"). Preserve the earlier screen value.
+    if (previous !== undefined && afterTraits && names.includes(field)) return;
     if (previous !== undefined && clean(previous) !== clean(value)) conflicts.add(field);
     values.set(field, value);
   }
@@ -186,7 +191,14 @@ export function parseAttributes(text: string) {
   for (let i = 0; i < parts.length;) {
     const { field, value } = parts[i];
     if (!field || value) {
+      if (!field && /\btraits?\b/i.test(value)) afterTraits = true;
       if (field) record(field, value);
+      i++;
+      continue;
+    }
+    // Foot labels can sit between attribute labels in a row-wise read. Handle
+    // them separately so they don't make the adjacent numeric pairs ambiguous.
+    if ([preferred, weak, left, right].includes(field)) {
       i++;
       continue;
     }
@@ -195,7 +207,7 @@ export function parseAttributes(text: string) {
     while (parts[end]?.field && !parts[end].value) end++;
     let next = end;
     while (parts[next] && !parts[next].field &&
-      (unknownValue.test(parts[next].value) || /^\d+(?:\s*[-–]\s*\d+)?$/.test(parts[next].value) || weakerFoot(parts[next].value) !== undefined || preferredValue.test(canonicalFoot(parts[next].value)))) next++;
+      (unknownValue.test(parts[next].value) || /^\d+(?:\s*[-–]\s*\d+)?$/.test(parts[next].value))) next++;
     if (end - i === next - end) {
       for (let j = i; j < end; j++) record(parts[j].field, parts[end + j - i].value);
     } else if (end - i === 1 && next - end === 2 && parts[end].value === "7" &&
@@ -211,6 +223,18 @@ export function parseAttributes(text: string) {
     i = next;
   }
 
+  // When Apple emits both foot labels before their descriptions, collect the
+  // first two foot ratings that follow the labels, even if other columns sit
+  // between the labels and those descriptions.
+  const leftLabel = lines.findIndex((line) => clean(line) === clean(left));
+  const rightLabel = lines.findIndex((line) => clean(line) === clean(right));
+  if (leftLabel >= 0 && rightLabel >= 0) {
+    const afterLabels = Math.max(leftLabel, rightLabel) + 1;
+    const ratings = lines.slice(afterLabels).filter((line) => footDescription.test(line));
+    if (ratings[0] && !values.has(left)) values.set(left, ratings[0]);
+    if (ratings[1] && !values.has(right)) values.set(right, ratings[1]);
+  }
+
   for (const name of names) {
     const value = values.get(name);
     if (value && attributeValue(value) && !conflicts.has(name)) profile.attributes[name] = value;
@@ -220,6 +244,9 @@ export function parseAttributes(text: string) {
   profile.weakFoot = foot(weak);
   const leftRating = weakerFoot(foot(left));
   const rightRating = weakerFoot(foot(right));
+  if (!profile.preferredFoot && leftRating !== undefined && rightRating !== undefined) {
+    profile.preferredFoot = leftRating === rightRating ? "Either" : leftRating > rightRating ? "Left" : "Right";
+  }
   if (!profile.weakFoot && !conflicts.has(weak)) {
     if (/^Left/i.test(profile.preferredFoot)) profile.weakFoot = foot(right);
     else if (/^Right/i.test(profile.preferredFoot)) profile.weakFoot = foot(left);

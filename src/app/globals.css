@@ -154,6 +154,14 @@ svg {
 .player-attribute-value.tier-low { color: #e7969a; background: #40252e; }
 .player-attribute-value.tier-unknown { color: #74839a; background: #202a3a; }
 .player-attribute-value:is(input) { appearance: textfield; outline-offset: 1px; }
+.sv .player-attributes-grid input.player-attribute-value {
+  width: 36px;
+  min-width: 36px;
+  height: 24px;
+  min-height: 24px;
+  padding: 1px 2px;
+  font-size: 12px;
+}
 .player-attribute-value::-webkit-inner-spin-button,
 .player-attribute-value::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .player-attribute-row.is-invalid { color: #ffe496; }

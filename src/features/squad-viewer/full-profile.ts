@@ -253,8 +253,7 @@ export function parseFullProfile(text: string) {
   // Attribute labels and values can be interleaved with Info and other columns
   // in Apple Live Text output. Parse the whole pasted text and keep only the
   // attribute fields allowed for this player's position below.
-  const attributeText = text.split(/^(?:.*\bTraits\b.*|Bans\b.*|Season Stats\b.*|Career Stats\b.*)$/im)[0];
-  const parsed = parseAttributes(attributeText);
+  const parsed = parseAttributes(text);
   const wanted = positions.length === 1 && position === "GK" ? [...groups[1], ...groups[2], ...groups[3], "Passing", "First Touch", "Heading", "Technique"]
     : position && !positions.includes("GK") ? groups.slice(0, 3).flat() : groups.flat();
   parsed.profile.attributes = Object.fromEntries(Object.entries(parsed.profile.attributes).filter(([name]) => wanted.includes(name)));
