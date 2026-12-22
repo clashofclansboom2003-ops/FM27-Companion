@@ -169,3 +169,15 @@
 .sv-attribute-grid label small { display: block; color: var(--muted); }
 .sv-attribute-grid label.sv-attribute-warning { background: #3b321a; color: #ffe496; }
 .sv-attribute-grid input { width: 100%; }
+
+.sv-profile-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr));
+  gap: 10px;
+  padding: 12px;
+  margin: 0;
+  background: var(--sv-soft);
+  border-radius: 8px;
+}
+.sv-profile-details dt { color: var(--muted); font-size: .85rem; }
+.sv-profile-details dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }

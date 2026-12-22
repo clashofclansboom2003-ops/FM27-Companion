@@ -1,5 +1,5 @@
-import { clean, groups } from "../player-import/model";
-import { attributeValue, weakerFoot } from "../player-ratings/rca";
+import { clean, groups } from "../player-import/model.ts";
+import { attributeValue, weakerFoot } from "../player-ratings/rca.ts";
 
 export type AttributeProfile = {
   attributes: Record<string, string>;
@@ -21,6 +21,10 @@ for (const [alias, target] of Object.entries({
   "Rushing Out": "Rushing Out (Tendency)", "Tendency to Rush Out": "Rushing Out (Tendency)",
 })) fieldNames.set(clean(alias), target);
 
+const inlineAttributes = new RegExp(
+  `(?:${[...names].sort((a, b) => b.length - a.length)
+    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\s*[:=]?\\s*\\d{1,3}(?:\\s*[-–]\\s*\\d{1,3})?`, "gi",
+);
 const preferredValue = /^(?:Left(?: Only)?|Right(?: Only)?|Either|Both)$/i;
 
 export function normalizeProfile(profile: unknown): AttributeProfile {
@@ -59,7 +63,11 @@ export function parseAttributes(text: string) {
   const conflicts = new Set<string>();
   const parts = text.normalize("NFKC").split(/\r?\n|\t+/).map((line) =>
     line.replace(/[■#↑↓▲▼★☆*\p{Script=Han}く]/gu, " ").trim().replace(/\s+/g, " "),
-  ).filter((line) => line && line !== "V").map(tokens);
+  ).filter((line) => line && line !== "V").flatMap((line) => {
+    const entries = line.match(inlineAttributes);
+    if (entries && entries.length > 1 && clean(entries.join("")) === clean(line)) return entries;
+    return [line];
+  }).map(tokens);
 
   function record(field: string, value: string) {
     const previous = values.get(field);

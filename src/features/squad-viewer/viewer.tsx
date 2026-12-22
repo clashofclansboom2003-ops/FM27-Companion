@@ -3,13 +3,15 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { columns, empty, fields, issue, parseSquad, positions, wageAmount, type Draft, type Field, type Values } from "./parser";
 
-import AttributeEditor from "./attribute-editor";
+import AttributeEditor, { type ProfileTarget } from "./attribute-editor";
+import { normalizeDetails, type ProfileDetails } from "./full-profile";
+import { profileValues } from "./profile-values";
 import { normalizeProfile, type AttributeProfile } from "./attribute-profile";
 import { playerRatings, ratingFields, ratingLabels, type PlayerRatings, type RatingField } from "./ratings";
 
 type List = "squad" | "targets";
 type Tab = List | "compare";
-type Player = { id: string; list: List; values: Values; profile?: AttributeProfile };
+type Player = ProfileTarget;
 type Review = { rows: Draft[]; list: List; id?: string };
 const labels: Record<Tab, string> = { squad: "My Squad", targets: "Transfer Targets", compare: "Compare" };
 const numeric = new Set<Field>(["age", "starts", "xg", "xa", "training", "ability", "potential", "wage"]);
@@ -42,6 +44,7 @@ function decode(value: string): Player[] {
     return {
       id: player.id, list: player.list, values: player.values,
       profile: player.profile === undefined ? undefined : normalizeProfile(player.profile),
+      details: player.details === undefined ? undefined : normalizeDetails(player.details),
     };
   });
 }
@@ -78,7 +81,7 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
   const [source, setSource] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
-  const [attributePlayer, setAttributePlayer] = useState("");
+  const [attributePlayer, setAttributePlayer] = useState<string | null>(null);
   const [compareOrder, setCompareOrder] = useState<RatingField | "">("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -198,10 +201,30 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
     }
   }
 
-  function saveAttributes(profile: AttributeProfile) {
-    if (!editing) return;
-    if (persist((current) => current.map((player) => player.id === editing.id ? { ...player, profile } : player),
-      `Saved attributes for ${editing.values.name}.`)) setAttributePlayer("");
+  function saveAttributes(profile: AttributeProfile, details: ProfileDetails | undefined, target: string, destination: List) {
+    const newPlayer = target === "new";
+    const currentTarget = players.find((player) => player.id === target);
+    if (!newPlayer && !currentTarget) return;
+    const id = newPlayer ? crypto.randomUUID() : target;
+    const savedList = currentTarget?.list ?? destination;
+    const name = profileValues(currentTarget?.values ?? empty(), details ?? {}).name;
+    if (persist((current) => {
+      if (newPlayer) return [...current, { id, list: savedList, values: profileValues(empty(), details ?? {}), profile, details }];
+      if (!current.some((player) => player.id === id)) throw new Error("Player missing");
+      return current.map((player) => player.id !== id ? player : !details ? { ...player, profile } : {
+        ...player,
+        values: profileValues(player.values, details),
+        details: { ...player.details, ...details },
+        profile: { ...profile, attributes: { ...player.profile?.attributes, ...profile.attributes },
+          weakFoot: profile.weakFoot || player.profile?.weakFoot || "",
+          preferredFoot: profile.preferredFoot || player.profile?.preferredFoot || "" },
+      });
+    }, `Saved attributes for ${name}.`)) {
+      setAttributePlayer(null);
+      setTab(savedList);
+      setQuery("");
+      setPosition("");
+    }
   }
 
   function exportBackup() {
@@ -256,7 +279,7 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
 
       <nav className="sv-tabs" aria-label="Squad Viewer">
         {(Object.keys(labels) as Tab[]).map((key) => (
-          <button key={key} type="button" disabled={!!editing} aria-current={tab === key ? "page" : undefined}
+          <button key={key} type="button" disabled={attributePlayer !== null} aria-current={tab === key ? "page" : undefined}
             onClick={() => { setTab(key); setQuery(""); setPosition(""); }}>
             {labels[key]} <span>{key === "compare" ? comparisons.filter(Boolean).length : players.filter((player) => player.list === key).length}</span>
           </button>
@@ -265,8 +288,8 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
 
       {(status || error) && <p className={error ? "sv-message sv-error" : "sv-message"} role={error ? "alert" : "status"}>{error || status}</p>}
 
-      {editing ? <AttributeEditor key={editing.id} values={editing.values} existing={editing.profile}
-        onSave={saveAttributes} onCancel={() => setAttributePlayer("")} /> : review ? (
+      {attributePlayer !== null ? <AttributeEditor key={attributePlayer} initial={editing} players={players} list={list}
+        onSave={saveAttributes} onCancel={() => setAttributePlayer(null)} /> : review ? (
         <section className="sv-panel sv:space-y-4" aria-labelledby="review-title">
           <div className="sv:flex sv:flex-wrap sv:items-end sv:justify-between sv:gap-3">
             <div><h2 id="review-title">Review players</h2><p className="sv-muted">{review.rows.length} rows · {warningCount} fields to check</p></div>
@@ -347,6 +370,9 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
             <div className="sv:flex sv:flex-wrap sv:items-center sv:justify-between sv:gap-3">
               <div><h2 id="list-title">{labels[list]}</h2><p className="sv-muted">{visible.length} shown · Saved in this browser</p></div>
               <div className="sv:flex sv:flex-wrap sv:gap-2">
+                <button className="sv-button" disabled={!ready} onClick={() => {
+                  setError(""); setStatus(""); setAttributePlayer("");
+                }}>Paste player profile</button>
                 <button className="sv-button" disabled={!ready} onClick={() => begin([{ values: empty(), notes: {} }])}>Add player</button>
                 <button className="sv-button sv-primary" disabled={!ready} aria-expanded={importOpen} onClick={() => setImportOpen(!importOpen)}>Paste screenshot text</button>
               </div>
@@ -391,7 +417,7 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
                         <button className="sv-attribute-action" aria-label={`Paste Player Attributes for ${player.values.name}`}
                           onClick={() => { setError(""); setStatus(""); setAttributePlayer(player.id); }}>Paste attributes</button>
                       </div>
-                    : isRating(field) ? <RatingBadge field={field} ratings={scores.get(player.id)} /> : show(field, player.values[field])}</td>)}
+                    : isRating(field) ? <RatingBadge field={field} ratings={scores.get(player.id)} /> : field === "position" && player.details?.positions ? player.details.positions : show(field, player.values[field])}</td>)}
                   <td><button className="sv-button sv-compare" aria-label={`Compare ${player.values.name}`} aria-pressed={compare.includes(player.id)} onClick={() => selectPlayer(player.id)}>
                     {compare.includes(player.id) ? "✓" : "+"}
                   </button></td>

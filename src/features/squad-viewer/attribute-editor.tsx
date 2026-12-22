@@ -4,21 +4,35 @@ import { useEffect, useRef, useState } from "react";
 import { attributeValue, footRatings, weakerFoot } from "../player-ratings/rca";
 import { attributeSections, normalizeProfile, parseAttributes, type AttributeProfile } from "./attribute-profile";
 import { playerRatings } from "./ratings";
-import type { Values } from "./parser";
+import { empty, issue, type Values } from "./parser";
+import { isFullProfile, matchProfile, parseFullProfile, profileFields, type ProfileDetails, type ProfileField } from "./full-profile";
+import { profileValues } from "./profile-values";
 
-export default function AttributeEditor({ values, existing, onSave, onCancel }: {
-  values: Values;
-  existing?: AttributeProfile;
-  onSave: (profile: AttributeProfile) => void;
+export type ProfileList = "squad" | "targets";
+export type ProfileTarget = { id: string; list: ProfileList; values: Values; profile?: AttributeProfile; details?: ProfileDetails };
+const listLabels = { squad: "My Squad", targets: "Transfer Targets" };
+
+export default function AttributeEditor({ initial, players, list, onSave, onCancel }: {
+  initial?: ProfileTarget;
+  players: ProfileTarget[];
+  list: ProfileList;
+  onSave: (profile: AttributeProfile, details: ProfileDetails | undefined, target: string, destination: ProfileList) => void;
   onCancel: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
 
   const [text, setText] = useState("");
-  const [draft, setDraft] = useState<AttributeProfile>(existing ?? { attributes: {}, preferredFoot: "", weakFoot: "" });
+  const [details, setDetails] = useState<ProfileDetails>(initial?.details ?? {});
+  const [full, setFull] = useState(false);
+  const [target, setTarget] = useState(initial?.id ?? "");
+  const [destination, setDestination] = useState(list);
+  const [draft, setDraft] = useState<AttributeProfile>(initial?.profile ?? { attributes: {}, preferredFoot: "", weakFoot: "" });
   const [conflicts, setConflicts] = useState<string[]>([]);
   const [message, setMessage] = useState("");
+  const matching = matchProfile(details, players);
+  const player = players.find(({ id }) => id === target);
+  const values = full ? profileValues(player?.values ?? empty(), details) : player?.values ?? empty();
   const sections = attributeSections(values.position, draft);
   const selected = sections.slice(0, 3).flat().filter((name) => values.position !== "GK" || name !== "Heading");
   const validCount = selected.filter((name) => attributeValue(draft.attributes[name] ?? "")).length;
@@ -26,6 +40,22 @@ export default function AttributeEditor({ values, existing, onSave, onCancel }: 
   const ratings = playerRatings(values, draft);
 
   function preview() {
+    if (isFullProfile(text) || !initial || full) {
+      const result = parseFullProfile(text);
+      if (!Object.keys(result.details).length && !Object.keys(result.profile.attributes).length) {
+        setMessage("No player profile found. Copy the text from the full player profile and try again.");
+        return;
+      }
+      const candidates = matchProfile(result.details, players);
+      setDetails(result.details);
+      setDraft(result.profile);
+      setConflicts(result.conflicts);
+      setTarget(candidates.length === 1 ? candidates[0].id : result.details.fullName ? (candidates.length ? "" : "new") : "");
+      setFull(true);
+      setMessage("Review the profile and confirm where to save it.");
+      return;
+    }
+
     const result = parseAttributes(text);
     const count = Object.keys(result.profile.attributes).length;
     if (!count && !result.profile.preferredFoot && !result.profile.weakFoot && !result.conflicts.length) {
@@ -48,7 +78,7 @@ export default function AttributeEditor({ values, existing, onSave, onCancel }: 
   function save() {
     const attributes = Object.fromEntries(Object.entries(draft.attributes).filter(([, value]) => value !== ""));
     try {
-      onSave(normalizeProfile({ ...draft, attributes }));
+      onSave(normalizeProfile({ ...draft, attributes }), full ? details : undefined, target, destination);
     } catch {
       setMessage("Check the highlighted fields before saving.");
     }
@@ -58,18 +88,49 @@ export default function AttributeEditor({ values, existing, onSave, onCancel }: 
     <section className="sv-panel sv:space-y-4" aria-labelledby="sv-attribute-title">
       <div>
         <h2 id="sv-attribute-title" ref={heading} tabIndex={-1}>Paste Player Attributes</h2>
-        <p className="sv-muted">{values.name} {values.position && `· ${values.position}`}</p>
+        <p className="sv-muted">{values.name || "Import a full player profile"} {values.position && `· ${values.position}`}</p>
       </div>
       <div className="sv-import sv:space-y-3">
         <label htmlFor="sv-attributes">Attributes screen text</label>
-        <p className="sv-muted" id="sv-attribute-guide">Paste the text from your iPad Shortcut, then review the numbers below. Use a single value from 1 to 20 for each attribute.</p>
+        <p className="sv-muted" id="sv-attribute-guide">Paste text from a full FM27 Touch player profile or the Attributes screen, then review the fields below.</p>
         <textarea id="sv-attributes" aria-describedby="sv-attribute-guide" rows={5} spellCheck={false}
           value={text} onChange={(event) => setText(event.target.value)} />
         <button className="sv-button" disabled={!text.trim()} onClick={preview}>Preview attributes</button>
         {message && <p role="status">{message}</p>}
       </div>
+      {full && <div className="sv-import sv:space-y-3">
+        <div className="sv-attribute-foot">
+          <label className="sv-picker">Save profile to
+            <select aria-label="Save profile to" value={target} onChange={(event) => setTarget(event.target.value)}>
+              <option value="">Choose a player</option>
+              <option value="new">Save as a new player</option>
+              {!!matching.length && <optgroup label={matching.length === 1 ? "Suggested match" : "Possible matches"}>
+                {matching.map((item) => <option key={item.id} value={item.id}>{item.values.name} · {listLabels[item.list]}</option>)}
+              </optgroup>}
+              {(["squad", "targets"] as const).map((group) => <optgroup key={group} label={listLabels[group]}>
+                {players.filter((item) => item.list === group && !matching.some(({ id }) => id === item.id))
+                  .map((item) => <option key={item.id} value={item.id}>{item.values.name}</option>)}
+              </optgroup>)}
+            </select>
+          </label>
+          {target === "new" && <label className="sv-picker">New player list
+            <select aria-label="New player list" value={destination} onChange={(event) => setDestination(event.target.value as ProfileList)}>
+              <option value="squad">My Squad</option><option value="targets">Transfer Targets</option>
+            </select>
+          </label>}
+          <label className="sv-picker">Full Name
+            <input aria-label="Full Name" value={details.fullName ?? ""} maxLength={100}
+              onChange={(event) => setDetails({ ...details, fullName: event.target.value })} />
+          </label>
+        </div>
+      </div>}
+      {!!Object.keys(details).length && <dl className="sv-profile-details">
+        {(Object.entries(details) as [ProfileField, string][]).filter(([key]) => !full || key !== "fullName")
+          .map(([key, value]) => <div key={key}><dt>{profileFields[key]}</dt><dd>{value}</dd></div>)}
+      </dl>}
       <div className="sv-attribute-summary">
         <p>{validCount} of {selected.length} fields entered</p>
+        {ratings.pa !== null && <p>Estimated PA <strong>{ratings.pa}/200</strong></p>}
         {ratings.calculated
           ? <p>Calculated CA <strong>{ratings.ca}/200</strong> {ratings.assumptions.join(" ")}</p>
           : <p className="sv-muted">{values.position ? "CA stays estimated while any required rating is missing." : "Set the player’s primary position to calculate CA."}</p>}
@@ -125,7 +186,8 @@ export default function AttributeEditor({ values, existing, onSave, onCancel }: 
       <div className="sv:flex sv:flex-wrap sv:gap-2">
         <button className="sv-button sv-primary" onClick={save}
           disabled={invalid || (!!draft.weakFoot && weakerFoot(draft.weakFoot) === undefined) || !!conflicts.length ||
-            (!validCount && !draft.preferredFoot && !draft.weakFoot && !existing)}>
+            (!full && !validCount && !draft.preferredFoot && !draft.weakFoot && !initial?.profile) ||
+            !target || (target === "new" && !!issue("name", details.fullName?.trim() ?? ""))}>
           Save attributes
         </button>
         <button className="sv-button" onClick={onCancel}>Cancel</button>

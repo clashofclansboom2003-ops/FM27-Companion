@@ -1,4 +1,4 @@
-import { clean, positionText, valid } from "../player-import/model";
+import { clean, positionText, valid } from "../player-import/model.ts";
 
 export const positions = ["GK", "D (C)", "D (R)", "D (L)", "WB (R)", "WB (L)", "DM", "M (C)", "AM (R)", "AM (C)", "AM (L)", "ST (C)"];
 const picked = [...positions.filter((p) => !p.startsWith("WB") && p !== "M (C)"), ...Array.from({ length: 9 }, (_, i) => "S" + (i + 1))];

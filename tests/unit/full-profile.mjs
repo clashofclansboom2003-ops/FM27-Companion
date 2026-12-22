@@ -1,0 +1,124 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseFullProfile, matchProfile } from "../../src/features/squad-viewer/full-profile.ts";
+
+const technical = "Crossing 16|Dribbling 11|Finishing 12|First Touch 14|Heading 14|Long Shots 11|Marking 13|Passing 12|Tackling 15|Technique 15|Corners 13|Free Kick Taking 14|Long Throws 9|Penalty Taking 12";
+const mental = "Aggression 16|Anticipation 13|Bravery 18|Composure 16|Concentration 16|Decisions 17|Determination 17|Flair 12|Leadership 15|Off The Ball 12|Positioning 15|Teamwork 15|Vision 11|Work Rate 16";
+const physical = "Acceleration 15|Agility 12|Balance 19|Jumping Reach 10|Natural Fitness 12|Pace 14|Stamina 15|Strength 20";
+const expectedAttributes = Object.fromEntries([technical, mental, physical].join("|").split("|")
+  .map((entry) => entry.match(/^(.+) (\d+)$/).slice(1)));
+
+export const sample = `
+SAT 12/12/2026
+CRY In 4 days
+Continue
+Overview Personal Contract Transfer Development More
+Actions
+Reece James 24
+D/WB (R), 27 y/o (8/12/1999)
+35 caps / 2 goals
+Chelsea
+Star Player
+£102M  文文火
+£250K p/w 30/6/2032
+Positions
+D/WB (R)
+D (R)
+Inside Full-Back
+IP OOP
+Ability Role
+**** IFB
+**** WB
+**** IWB
+**** FB
+Key / Preferable
+Technical
+${technical.replaceAll("|", "\n")}
+Mental
+${mental.replaceAll("|", "\n")}
+Physical
+${physical.replaceAll("|", "\n")}
+Goalkeeper Rating 3 / 10
+Goalkeeping
+Reflexes 20
+Info
+Personality
+Professional
+Height Reputation
+5’11” Worldwide
+Left Foot Right Foot
+Reasonab... Very Strong
+Traits
+Pace 20
+Personality Balanced
+Wage £20K p/w
+Condition
+Happiness Delighted
+Fitness Fair
+Season Stats
+Apps Gls Asts Avg Rat
+Bans
+Carabao C... 2 0 1 6.99
+Premier Le... 14 (2) 0 4 7.20
+FA Cup 0 0 0 0.00
+Total 16 (2) | 0 | 5 | 7.16
+Last 5 Club Games
+Total 99 50 50 9.99
+Career Stats
+TotAL 555 100 70 8.99
+Club Wrong Club
+Height 200 cm
+Strength 20
+**** 文火改
+`;
+
+test("full-screen Reece James OCR extracts exactly the whitelist", () => {
+  const parsed = parseFullProfile(sample);
+  assert.deepEqual(parsed.details, {
+    fullName: "Reece James", positions: "D/WB (R)", age: "27", club: "Chelsea", squadStatus: "Star Player",
+    transferValue: "£102M", wage: "£250K p/w", expiry: "30/6/2032",
+    leftFoot: "Reasonable", rightFoot: "Very Strong", personality: "Professional", height: `5'11"`,
+    reputation: "Worldwide", bestRole: "Inside Full-Back", topRoles: "IFB / WB / IWB / FB",
+    happiness: "Delighted", fitness: "Fair", apps: "16 (2)", goals: "0", assists: "5", average: "7.16",
+  });
+  assert.deepEqual(parsed.profile, { attributes: expectedAttributes, preferredFoot: "Right", weakFoot: "Reasonable" });
+  assert.deepEqual(parsed.conflicts, []);
+});
+
+test("identity matching handles initials and leaves same-name ambiguities for review", () => {
+  const players = [
+    { id: "one", values: { name: "R. James", age: "27" } },
+    { id: "two", values: { name: "L. James", age: "27" } },
+    { id: "three", values: { name: "Reece James", age: "19" } },
+  ];
+  assert.deepEqual(matchProfile({ fullName: "Reece James", age: "27" }, players).map(({ id }) => id), ["one"]);
+  assert.equal(matchProfile({ fullName: "Reece James" }, players).length, 2);
+});
+
+test("goalkeepers use their goalkeeping section and ignore the overall rating", () => {
+  const parsed = parseFullProfile("Overview\nM. Penders\nGK\n21 y/o\nGoalkeeping\nReflexes 15\nHandling 14\nGoalkeeper Rating 8 / 10\nMental\nDecisions 13\nTechnical\nCrossing 18");
+  assert.deepEqual(parsed.profile.attributes, { Reflexes: "15", Handling: "14", Decisions: "13" });
+});
+
+test("standalone totals in career stats are ignored", () => {
+  const parsed = parseFullProfile("Player Name: Reece James\nClub: Chelsea\nCareer Stats\nTotal 54 0 9 7.28\nWage £34K p/w");
+  assert.deepEqual(parsed.details, { fullName: "Reece James", club: "Chelsea" });
+});
+
+test("row-wise OCR handles multiple attribute values on one line and split season totals", () => {
+  const parsed = parseFullProfile([
+    "Reece James 24 D/WB (R) 27 y/o (8/12/1999)", "Chelsea · Star Player",
+    "Technical Mental Physical Info", "Crossing 16 Aggression 16 Acceleration 15",
+    "First Touch 14 Decisions 17 Natural Fitness 12",
+    "Left Foot Reasonab… Right Foot Very Strong",
+    "Season Stats", "Total", "16 (2)", "0", "5", "7.16", "Career Stats", "Total 253 15 37 8.57",
+  ].join("\n"));
+  assert.equal(parsed.details.fullName, "Reece James");
+  assert.equal(parsed.details.club, "Chelsea");
+  assert.equal(parsed.details.positions, "D/WB (R)");
+  assert.equal(parsed.details.apps, "16 (2)");
+  assert.equal(parsed.details.average, "7.16");
+  assert.deepEqual(parsed.profile.attributes, { Crossing: "16", Aggression: "16", Acceleration: "15",
+    "First Touch": "14", Decisions: "17", "Natural Fitness": "12" });
+  assert.equal(parsed.profile.weakFoot, "Reasonable");
+});
