@@ -1,5 +1,5 @@
-import { profilePositions, type ProfileDetails } from "./full-profile";
-import { issue, type Values } from "./parser";
+import { profilePositions, type ProfileDetails } from "./full-profile.ts";
+import { issue, type Values } from "./parser.ts";
 
 export function profileValues(values: Values, details: ProfileDetails): Values {
   const { fullName, age, wage, personality } = details;

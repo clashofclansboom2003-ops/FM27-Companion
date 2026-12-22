@@ -1,6 +1,6 @@
-import { attributeValue, clampAbility, recommendedCA } from "../player-ratings/rca";
-import { attributeSections, type AttributeProfile } from "./attribute-profile";
-import { issue, wageAmount, type Field, type Values } from "./parser";
+import { attributeValue, clampAbility, recommendedCA } from "../player-ratings/rca.ts";
+import { attributeSections, type AttributeProfile } from "./attribute-profile.ts";
+import { issue, wageAmount, type Field, type Values } from "./parser.ts";
 
 export const ratingLabels = { ca: "CA", pa: "PA", gap: "Growth Gap" };
 export type RatingField = keyof typeof ratingLabels;

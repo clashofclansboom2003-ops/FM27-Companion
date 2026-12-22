@@ -57,13 +57,53 @@ function tokens(line: string) {
   return { field: "", value: line };
 }
 
+const detachedGroups = [
+  { heading: "Technical", boundary: /^(?:(?:Actions|Club|Current Ability|Mental|Physical|Info|Season Stats|Career Stats)\b|£)/i },
+  { heading: "Mental", boundary: /^(?:Physical|Goalkeeping|Info|Season Stats|Career Stats)\b/i },
+  { heading: "Physical", boundary: /^(?:(?:Goalkeeper Rating\s*)?\d+\s*\/\s*10|Aerial Reach|Left Foot|Right Foot|Info|Season Stats|Career Stats)\b/i },
+];
+
+export function pairAttributeBlocks(lines: string[]) {
+  const paired = [...lines];
+  for (const [group, { heading, boundary }] of detachedGroups.entries()) {
+    const start = lines.findIndex((line) => [heading.toLowerCase(), heading.toLowerCase() + "attributes"].includes(clean(line)));
+    if (start < 0) continue;
+    const names = groups[group];
+    const labels: number[] = [];
+    let cursor = start + 1;
+    while (cursor < lines.length && labels.length < names.length) {
+      const label = clean(lines[cursor]);
+      if (fieldNames.get(label) === names[labels.length]) labels.push(cursor);
+      else if (group !== 0 || label !== "setpieces") break;
+      cursor++;
+    }
+    if (labels.length !== names.length) continue;
+
+    const limit = lines.findIndex((line, index) => index >= cursor && boundary.test(line));
+    const end = limit < 0 ? lines.length : limit;
+    let runStart = cursor;
+    let stackEnd = -1;
+    for (let index = cursor; index < end; index++) {
+      if (group === 2 && stackEnd >= 0 && /^Goalkeeping\b/i.test(lines[index])) break;
+      if (!attributeValue(lines[index])) runStart = index + 1;
+      else if (index - runStart + 1 >= names.length) stackEnd = index + 1;
+    }
+    if (stackEnd < 0) continue;
+    // Use the last complete stack, keeping a leading icon number out of the mapping.
+    const values = lines.slice(stackEnd - names.length, stackEnd);
+    labels.forEach((line, index) => { paired[line] = `${names[index]} ${values[index]}`; });
+  }
+  return paired;
+}
+
 export function parseAttributes(text: string) {
   const profile: AttributeProfile = { attributes: {}, preferredFoot: "", weakFoot: "" };
   const values = new Map<string, string>();
   const conflicts = new Set<string>();
-  const parts = text.normalize("NFKC").split(/\r?\n|\t+/).map((line) =>
+  const lines = text.normalize("NFKC").split(/\r?\n|\t+/).map((line) =>
     line.replace(/[■#↑↓▲▼★☆*\p{Script=Han}く]/gu, " ").trim().replace(/\s+/g, " "),
-  ).filter((line) => line && line !== "V").flatMap((line) => {
+  ).filter((line) => line && line !== "V");
+  const parts = pairAttributeBlocks(lines).flatMap((line) => {
     const entries = line.match(inlineAttributes);
     if (entries && entries.length > 1 && clean(entries.join("")) === clean(line)) return entries;
     return [line];

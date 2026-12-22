@@ -1,6 +1,6 @@
 import { clean, groups, positionText, valid } from "../player-import/model.ts";
 import { weakerFoot } from "../player-ratings/rca.ts";
-import { parseAttributes } from "./attribute-profile.ts";
+import { pairAttributeBlocks, parseAttributes } from "./attribute-profile.ts";
 import { personalities } from "./parser.ts";
 
 export const profileFields = {
@@ -21,7 +21,7 @@ const moods = ["Delighted", "Very Happy", "Happy", "Content", "Satisfied", "Okay
 const conditions = ["Peak", "Match Sharp", "Very Good", "Good", "Fair", "Tired", "Very Tired", "Jaded",
   "Fresh", "Lacking Match Sharpness", "Fully Fit", "Match Fit", "Slightly Tired", "Exhausted", "Poor"];
 const footPattern = /Very\s+Strong|Fairly\s+Strong|Very\s+Weak|Reasonab(?:le|\.{0,3}|…)|Strong|Weak|\b(?:20|1\d|[1-9])\b/gi;
-const roleCodes = /^(?:AF|AM|AP|B2B|BBM|BPD|BW[BD]|BWM|CAR|CB|CF|CHM|CM|CWB|DM|DLP|DLF|DP|DW|EG|FB|F9|GK|HB|IF|IFB|IWB|IW|LIB|MEZ|NFB|NCB|NCD|P|PF|PM|R[A-Z]{1,2}|SEG|SK|SS|SV|T|TF|TM|TRQ|VOL|W|WB|WCB|WF|WM|WP)$/i;
+const roleCodes = /^(?:AF|AM|AP|B2B|BBM|BPD|BW[BD]|BWM|CAR|CB|CF|CHM|CM|CWB|DM|DLP|DLF|DP|DW|EG|FB|F9|GK|HB|IF|IFB|IWB|IW|LIB|MEZ|NFB|NCB|NCD|P|PF|PM|R[A-Z]{1,2}|SEG|SK|SS|SV|T|TF|TM|TRQ|VOL|W|WB|WCB|WF|WFD|WM|WP)$/i;
 const roleName = /^(?=.{4,60}$)(?:[\p{L}][\p{L}'’ -]*\s)?(?:Full[- ]Back|Wing[- ]Back|Defender|Centre[- ]Back|Center[- ]Back|Midfielder|Forward|Striker|Winger|Playmaker|Goalkeeper|Half[- ]Back|Libero|Mezzala|Regista|Poacher|Segundo Volante|Enganche|Trequartista|Ramdeuter|Raumdeuter|Roaming Playmaker|False Nine|False 9)$/iu;
 const positionPattern = /\b(?:GK|DM|(?:D|WB|M|AM|ST)(?:\s*\/\s*(?:D|WB|M|AM|ST))*\s*\(\s*[RLC](?:[RLC, ]*[RLC])?\s*\))/gi;
 const money = /£\s*\d[\d,]*(?:\.\d+)?\s*[MK]\b/gi;
@@ -84,22 +84,38 @@ export function matchProfile<T extends { values: { name: string; age: string } }
 type Section = "header" | "positions" | "roles" | "attributes" | "keeper" | "info" | "happiness" | "fitness" | "season" | "ignored";
 
 export function parseFullProfile(text: string) {
-  const lines = text.normalize("NFKC").replace(/[’′]/g, "'").replace(/[“”″]/g, '"').split(/\r?\n|\t+/)
+  const lines = pairAttributeBlocks(text.normalize("NFKC").replace(/[’′]/g, "'").replace(/[“”″]/g, '"').split(/\r?\n|\t+/)
     .map((line) => line.replace(/[\p{Script=Han}★☆*■◆◀▶↑↓く]/gu, " ").trim().replace(/\s+/g, " "))
-    .filter((line) => line && line !== "V");
+    .filter((line) => line && line !== "V"));
   const details: ProfileDetails = {};
   const attrs: string[] = [];
   const keeperAttrs: string[] = [];
   const topRoles: string[] = [];
   let section: Section = "header";
   let season = false;
+  let seasonHeading = false;
+  let career = false;
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
     const next = lines[index + 1] ?? "";
     const previous = lines[index - 1] ?? "";
-    if (/^Career Stats\b/i.test(line)) { section = "ignored"; season = false; continue; }
-    if (/^(?:Season (?:Stats|Summary)|Apps\s+Gls\s+Asts\s+Avg\s+Rat)\b/i.test(line)) { section = "season"; season = true; continue; }
+    if (/^Career Stats\b/i.test(line)) { section = "ignored"; season = false; career = true; continue; }
+    if (/^Season (?:Stats|Summary)\b/i.test(line)) {
+      section = "season";
+      season = seasonHeading = true;
+      career = false;
+      continue;
+    }
+    // A column-wise read can place the season table after the career card.
+    if (/^(?:Comp(?:etition)?|Apps)\b/i.test(line) &&
+      (!career || (seasonHeading && /^Comp(?:etition)?\b/i.test(line))) &&
+      /^(?:Comp(?:etition)?\s+)?Apps\s+G[li]s\s+Asts\s+Avg\s+Rat\b/i.test(lines.slice(index, index + 5).join(" "))) {
+      section = "season";
+      season = true;
+      career = false;
+      continue;
+    }
     if (/^(?:Last 5 Club Games|Form)\b/i.test(line)) { section = "ignored"; season = false; continue; }
     if (/^(?:Bans?|(?:\d+\s*)?Traits?)\b/i.test(line)) { section = "ignored"; continue; }
     if (season && /^Total\b/i.test(line)) {
@@ -132,6 +148,11 @@ export function parseFullProfile(text: string) {
         section = /^Happiness/i.test(line) ? "happiness" : "fitness";
       }
     }
+    if (/^Actions\b/i.test(line) && section !== "ignored" && section !== "season") {
+      section = "header";
+      continue;
+    }
+    if (/^(?:Current|Potential) Ability$/i.test(line)) { section = "ignored"; continue; }
     if (nav.test(line) || /^(?:IP\s*\/?\s*OOP|IP|OOP|Key\s*\/?\s*Preferable|Key|Preferable|Goalkeeper Rating)\b/i.test(line)) continue;
     if (section === "ignored" || section === "season") continue;
 
@@ -145,7 +166,8 @@ export function parseFullProfile(text: string) {
         const pos = preceding.match(positionPattern)?.join(" / ") ?? previous.match(positionPattern)?.join(" / ");
         if (pos) details.positions ??= positionText(pos);
         const inlineName = preceding.split(positionPattern)[0].trim();
-        const name = nameText(inlineName) || (pos && previous.match(positionPattern) ? nameText(lines[index - 2] ?? "") : nameText(previous));
+        const firstName = /^(?:Overview|Personal)\b/i.test(lines[1] ?? "") ? nameText(lines[0]) : "";
+        const name = nameText(inlineName) || firstName || (pos && previous.match(positionPattern) ? nameText(lines[index - 2] ?? "") : nameText(previous));
         if (name) details.fullName ??= name;
       }
       let club = line.match(/^Club\s*[:=]\s*(.+)$/i)?.[1];
@@ -174,7 +196,7 @@ export function parseFullProfile(text: string) {
         (/^Best Role$/i.test(line) ? next : line);
       if (roleName.test(best)) details.bestRole ??= best;
       const roleLine = line.replace(/^Top Roles\s*:?\s*/i, "");
-      const codes = roleLine.split(/[ /,|]+/).filter(Boolean);
+      const codes = roleLine.split(/[ /,|]+/).filter(Boolean).map((code) => /^IV$/i.test(code) ? "IW" : code);
       if (codes.length && codes.every((code) => roleCodes.test(code)) &&
         (section === "roles" || /^(?:Top Roles)\b/i.test(line))) {
         for (const code of codes.map((code) => code.toUpperCase())) if (!topRoles.includes(code)) topRoles.push(code);
@@ -182,6 +204,16 @@ export function parseFullProfile(text: string) {
     }
 
     const feet = line.match(/\b(?:Left|Right) Foot\b/gi);
+    if (/^(?:Left|Right) Foot$/i.test(line) && /^(?:Left|Right) Foot$/i.test(next) && clean(line) !== clean(next)) {
+      const ratings = lines.slice(index + 2, index + 4).join(" ").match(footPattern) ?? [];
+      if (ratings.length === 2) {
+        const [first, second] = ratings.map(cleanFoot);
+        if (/^Left/i.test(line)) [details.leftFoot, details.rightFoot] = [first, second];
+        else [details.rightFoot, details.leftFoot] = [first, second];
+        index++;
+        continue;
+      }
+    }
     if (feet) {
       const adjacent = line.replace(/\b(?:Left|Right) Foot\b/gi, "").trim();
       const ratings = (adjacent || next).match(footPattern) ?? [];
