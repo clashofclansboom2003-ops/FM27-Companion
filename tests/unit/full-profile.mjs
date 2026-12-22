@@ -153,9 +153,9 @@ test("exact Estêvão Apple Vision OCR maps all three number stacks and profile 
   assert.deepEqual(conflicts, []);
   const ratings = playerRatings(profileValues({ ...empty(), potential: "5" }, details), profile, { details });
   assert.equal(ratings.calculated, true);
-  assert.equal(ratings.ca, 137);
-  assert.equal(ratings.pa, 186);
-  assert.equal(ratings.gap, ratings.pa - ratings.ca);
+  assert.deepEqual(ratings.byPosition.map(({ position }) => position), ["AM (R)", "AM (C)"]);
+  assert.ok(ratings.byPosition.every(({ ca }) => ca !== null));
+  assert.equal(ratings.pa, null);
 });
 
 test("cropped OCR can mix ordered attribute blocks and inline pairs", () => {
@@ -188,12 +188,49 @@ First Touch 14`;
   });
 });
 
-test("Reece James uses both listed positions in the RCA benchmark", () => {
+test("Reece James receives separate ratings for both listed positions", () => {
   const { profile, details } = parseFullProfile(sample);
   const values = profileValues({ ...empty(), ability: "4.5", potential: "4.5" }, details);
   const ratings = playerRatings(values, profile, { details });
   assert.equal(ratings.calculated, true);
-  assert.equal(ratings.ca, 174);
-  assert.equal(ratings.pa, ratings.ca);
-  assert.equal(ratings.gap, 0);
+  assert.deepEqual(ratings.byPosition.map(({ position }) => position), ["D (R)", "WB (R)"]);
+  assert.ok(ratings.byPosition.every(({ ca, paLow }) => ca !== null && paLow >= ca));
+});
+
+test("profile import retains labelled attributes without headings and leaves unread values unknown", async () => {
+  const { decodePlayers } = await import("../../src/features/squad-viewer/player-storage.ts");
+  const { details, profile } = parseFullProfile(
+    "M. Lacroix\nD (C) 26 y/o\nChelsea · Regular Starter\n£88M £96K p/w\n" +
+    "Marking:15 | Tackling:14 | Pace:16\nHeading —\nStrength 17");
+  const values = profileValues({ ...empty(), ability: "4", potential: "4" }, details);
+  const [saved] = decodePlayers(JSON.stringify({ version: 1, players: [{ id: "one", list: "squad", values, details, profile }] }));
+  assert.deepEqual(saved.profile.attributes, { Marking: "15", Tackling: "14", Pace: "16", Strength: "17" });
+  assert.equal(saved.values.ability, "4");
+  assert.equal(saved.values.potential, "4");
+  assert.equal(playerRatings(saved.values, saved.profile, saved).calculated, false);
+});
+
+test("detached values retain their alignment when a slot is explicitly unknown", () => {
+  assert.deepEqual(parseAttributes("Marking\nTackling\nHeading\n14\n—\n16").profile.attributes,
+    { Marking: "14", Heading: "16" });
+  assert.deepEqual(parseAttributes("Marking\nTackling\nHeading\n14\n16").profile.attributes, {});
+});
+
+test("version-1 records recover canonical attributes and keep legacy stars despite unread fields", async () => {
+  const { decodePlayers } = await import("../../src/features/squad-viewer/player-storage.ts");
+  const [saved] = decodePlayers(JSON.stringify({ version: 1, players: [{
+    id: "keeper", list: "targets", values: { ...empty(), name: "Example Keeper", ability: "2.5", potential: "3.5" },
+    profile: { attributes: { "free kicks": " 12 ", "Command of the Area": "16", Pace: "", Stamina: "—", Reflexes: "13" } },
+    potentialWhite: 1,
+  }] }));
+  assert.deepEqual(saved.profile.attributes, { "Free Kick Taking": "12", "Command Of Area": "16", Reflexes: "13" });
+  assert.equal(saved.values.ability, "2.5");
+  assert.equal(saved.values.potential, "3.5");
+  assert.equal(saved.potentialWhite, 1);
+});
+
+test("full profile text retains extra positions on separate lines", () => {
+  const { details } = parseFullProfile("Example Player\nM (C) 21 y/o\nPositions\nM (C)\nM (L)\nST\nTechnical\nPassing 12");
+  assert.deepEqual(playerRatings(empty(), undefined, { details }).byPosition.map(({ position }) => position),
+    ["M (C)", "M (L)", "ST (C)"]);
 });

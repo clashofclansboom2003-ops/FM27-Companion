@@ -1,9 +1,4 @@
-import { groups } from "@/features/player-import/model";
-
-export const goalkeeperAttributes = [
-  "Aerial Reach", "Command Of Area", "Communication", "Eccentricity", "First Touch", "Handling", "Kicking",
-  "One On Ones", "Passing", "Punching (Tendency)", "Reflexes", "Rushing Out (Tendency)", "Technique", "Throwing",
-];
+import { displayedAttributeSections } from "@/features/squad-viewer/attribute-profile";
 
 export function attributeTier(value: string) {
   const score = Number.parseInt(value, 10);
@@ -31,12 +26,8 @@ export default function PlayerAttributesGrid({
   invalidAttributes = [],
   onAttributeChange,
 }: PlayerAttributesGridProps) {
-  const keeper = position === "GK";
-  const columns = [
-    { title: keeper ? "Goalkeeping" : "Technical", fields: keeper ? goalkeeperAttributes : groups[0] },
-    { title: "Mental", fields: groups[1] },
-    { title: "Physical", fields: groups[2] },
-  ];
+  const titles = [position === "GK" ? "Goalkeeping" : "Technical", "Mental", "Physical"];
+  const columns = displayedAttributeSections(position).map((fields, index) => ({ title: titles[index], fields }));
   return (
     <div className="player-attributes-grid">
       {columns.map(({ title, fields }) => (

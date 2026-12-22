@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { attributeValue, footRatings, weakerFoot } from "../player-ratings/rca";
-import { attributeSections, normalizeProfile, parseAttributes, type AttributeProfile } from "./attribute-profile";
+import { displayedAttributeSections, normalizeProfile, parseAttributes, type AttributeProfile } from "./attribute-profile";
 import { playerRatings } from "./ratings";
 import { empty, issue } from "./parser";
 import { isFullProfile, matchProfile, parseFullProfile, profileFields, type ProfileDetails, type ProfileField } from "./full-profile";
@@ -10,8 +10,7 @@ import { profileValues } from "./profile-values";
 import { readStars, withStars, type StarRatings } from "./stars";
 import { PlayerStarPicker } from "./star-picker";
 import { detectProfileStars } from "./star-detector";
-import AbilityInput from "./ability-fields";
-import { abilityDraftIssue, applyAbilityDraft, type AbilityDraft } from "./ability-input";
+import PositionRatings from "./position-ratings";
 import PlayerAttributesGrid from "@/components/player-attributes-grid";
 
 import type { ProfileList, ProfileTarget } from "./player-storage";
@@ -19,7 +18,7 @@ import type { ProfileList, ProfileTarget } from "./player-storage";
 import ProfileFields from "./profile-fields";
 import { applyProfileDraft, invalidProfileDraft, type ProfileDraft } from "./profile-edit";
 
-export type RatingEdits = { details?: ProfileDraft; ability?: AbilityDraft; stars?: StarRatings };
+export type RatingEdits = { details?: ProfileDraft; stars?: StarRatings };
 const listLabels = { squad: "My Squad", targets: "Transfer Targets" };
 
 export default function AttributeEditor({ initial, players, list, allowScreenshot = false, onSave, onCancel }: {
@@ -39,7 +38,6 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
   const [full, setFull] = useState(false);
   const [target, setTarget] = useState(initial?.id ?? "");
   const [destination, setDestination] = useState(list);
-  const [abilityDraft, setAbilityDraft] = useState<AbilityDraft>({});
   const [starEdits, setStarEdits] = useState<StarRatings>();
   const [scanStatus, setScanStatus] = useState("");
   const [scanning, setScanning] = useState(false);
@@ -77,14 +75,12 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
     preferredFoot: draft.preferredFoot || player.profile.preferredFoot,
     weakFoot: draft.weakFoot || player.profile.weakFoot,
   } : draft;
-  const sections = attributeSections(values.position, draft);
-  const selected = sections.slice(0, 3).flat().filter((name) => values.position !== "GK" || name !== "Heading");
+  const selected = displayedAttributeSections(values.position).flat();
   const validCount = selected.filter((name) => attributeValue(draft.attributes[name] ?? "")).length;
   const invalid = Object.values(draft.attributes).some((value) => value !== "" && !attributeValue(value));
   const ratings = playerRatings(values, reviewProfile, {
-    details: reviewDetails, ...stars, ...applyAbilityDraft(player, abilityDraft),
+    ...player, details: reviewDetails, ...stars,
   });
-  const invalidPA = !!abilityDraftIssue(abilityDraft);
 
   function chooseTarget(id: string) {
     setTarget(id);
@@ -100,10 +96,10 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
       const candidates = matchProfile(result.details, players);
       setDetails(result.details);
       setProfileDraft({});
-      setAbilityDraft(result.ability);
       setDraft(result.profile);
       setConflicts(result.conflicts);
-      chooseTarget(candidates.length === 1 ? candidates[0].id : result.details.fullName ? (candidates.length ? "" : "new") : "");
+      chooseTarget(candidates.length === 1 ? candidates[0].id
+        : candidates.length ? "" : result.details.fullName ? "new" : initial?.id ?? "new");
       setFull(true);
       setMessage("Review the profile and confirm where to save it.");
       return;
@@ -132,7 +128,6 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
     const attributes = Object.fromEntries(Object.entries(draft.attributes).filter(([, value]) => value !== ""));
     try {
       onSave(normalizeProfile({ ...draft, attributes }), full ? details : undefined, target, destination, {
-        ability: abilityDraft,
         details: profileDraft,
         stars: starEdits,
       });
@@ -160,9 +155,9 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
               if (file) void scan(file);
             }} />
           </label>
-          <p className="sv-muted" role="status">{scanStatus || "The screenshot stays in this browser."}</p>
+          <p className="sv-muted" role="status">{scanStatus || "Reads only Ability and Potential stars. The screenshot stays in this browser."}</p>
         </div>}
-        <button className="sv-button" disabled={!text.trim()} onClick={preview}>Preview attributes</button>
+        <button className="sv-button" disabled={scanning || !text.trim()} onClick={preview}>Preview attributes</button>
         {!initial && !full && <button className="sv-button" onClick={() => {
           chooseTarget("new");
           setFull(true);
@@ -208,14 +203,13 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
       </dl>}
       <div className="sv-attribute-summary">
         <p>{validCount} of {selected.length} fields entered</p>
-        {ratings.calculated
-          ? <p>Attribute CA <strong>{ratings.calculatedCA}/200</strong> {ratings.assumptions.join(" ")}</p>
-          : <p className="sv-muted">{values.position ? "CA stays estimated while any required rating is missing." : "Set the player’s primary position to calculate CA."}</p>}
+
       </div>
       <div className="sv-attribute-foot">
         <PlayerStarPicker stars={stars} onChange={setStarEdits} />
-        <AbilityInput label="Player profile" saved={player} draft={abilityDraft} ratings={ratings} onChange={setAbilityDraft} />
+
       </div>
+      <PositionRatings ratings={ratings} />
       {!!conflicts.length && <p className="sv-note">Multiple values found for {conflicts.join(", ")}. Check these against the source text.</p>}
       <div className="sv-attribute-foot">
         <label className="sv-picker">Preferred Foot
@@ -250,8 +244,8 @@ export default function AttributeEditor({ initial, players, list, allowScreensho
         }} />
       <div className="sv:flex sv:flex-wrap sv:gap-2">
         <button className="sv-button sv-primary" onClick={save}
-          disabled={scanning || invalid || invalidProfileDraft(profileDraft) || invalidPA || (!!draft.weakFoot && weakerFoot(draft.weakFoot) === undefined) || !!conflicts.length ||
-            (!full && !validCount && !draft.preferredFoot && !draft.weakFoot && !initial?.profile && !Object.keys(abilityDraft).length && !Object.keys(profileDraft).length && starEdits === undefined) ||
+          disabled={scanning || invalid || invalidProfileDraft(profileDraft) || (!!draft.weakFoot && weakerFoot(draft.weakFoot) === undefined) || !!conflicts.length ||
+            (!full && !validCount && !draft.preferredFoot && !draft.weakFoot && !initial?.profile && !Object.keys(profileDraft).length && starEdits === undefined) ||
             !target || (target === "new" && !!issue("name", details.fullName?.trim() ?? ""))}>
           Save player
         </button>
