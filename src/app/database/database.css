@@ -6,4 +6,6 @@
 
 .db-rating { display: inline-grid; justify-items: start; gap: 2px; }
 .db-rating small { color: var(--db-muted, #aebbd1); font-variant-numeric: tabular-nums; }
-.fm-ability-inputs input { box-sizing: border-box; border: 1px solid #475569; border-radius: .35rem; background: #0f172a; color: inherit; padding: .5rem; }
+.db-development { display: grid; gap: .6rem; margin-block: 1rem; }
+.db-development label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.db-development input, .db-development select { border: 1px solid #475569; border-radius: .35rem; background: #0f172a; color: inherit; padding: .5rem; color-scheme: dark; }

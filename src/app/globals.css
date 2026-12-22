@@ -729,14 +729,6 @@ h1 {
 .fm-star-strip i { position: absolute; inset: 0; color: #f4f7fc; font-style: normal; }
 .fm-star-strip i:last-child { color: #ffd66c; }
 
-.fm-ability-inputs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .75rem;
-}
-.fm-ability-inputs label { display: grid; gap: .25rem; width: min(100%, 12rem); }
-.fm-ability-inputs input { width: 100%; min-height: 44px; }
-.fm-ability-inputs small { color: var(--muted); }
 
 .fm-profile-fields {
   display: grid;

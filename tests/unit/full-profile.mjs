@@ -153,9 +153,9 @@ test("exact Estêvão Apple Vision OCR maps all three number stacks and profile 
   assert.deepEqual(conflicts, []);
   const ratings = playerRatings(profileValues({ ...empty(), potential: "5" }, details), profile, { details });
   assert.equal(ratings.calculated, true);
-  assert.equal(ratings.ca, 137);
-  assert.equal(ratings.pa, 186);
-  assert.equal(ratings.gap, ratings.pa - ratings.ca);
+  assert.deepEqual(ratings.byPosition.map(({ position }) => position), ["AM (R)", "AM (C)"]);
+  assert.ok(ratings.byPosition.every(({ ca }) => ca !== null));
+  assert.equal(ratings.pa, null);
 });
 
 test("cropped OCR can mix ordered attribute blocks and inline pairs", () => {
@@ -188,14 +188,13 @@ First Touch 14`;
   });
 });
 
-test("Reece James uses both listed positions in the RCA benchmark", () => {
+test("Reece James receives separate ratings for both listed positions", () => {
   const { profile, details } = parseFullProfile(sample);
   const values = profileValues({ ...empty(), ability: "4.5", potential: "4.5" }, details);
   const ratings = playerRatings(values, profile, { details });
   assert.equal(ratings.calculated, true);
-  assert.equal(ratings.ca, 174);
-  assert.equal(ratings.pa, ratings.ca);
-  assert.equal(ratings.gap, 0);
+  assert.deepEqual(ratings.byPosition.map(({ position }) => position), ["D (R)", "WB (R)"]);
+  assert.ok(ratings.byPosition.every(({ ca, paLow }) => ca !== null && paLow >= ca));
 });
 
 test("profile import retains labelled attributes without headings and leaves unread values unknown", async () => {
@@ -228,4 +227,10 @@ test("version-1 records recover canonical attributes and keep legacy stars despi
   assert.equal(saved.values.ability, "2.5");
   assert.equal(saved.values.potential, "3.5");
   assert.equal(saved.potentialWhite, 1);
+});
+
+test("full profile text retains extra positions on separate lines", () => {
+  const { details } = parseFullProfile("Example Player\nM (C) 21 y/o\nPositions\nM (C)\nM (L)\nST\nTechnical\nPassing 12");
+  assert.deepEqual(playerRatings(empty(), undefined, { details }).byPosition.map(({ position }) => position),
+    ["M (C)", "M (L)", "ST (C)"]);
 });

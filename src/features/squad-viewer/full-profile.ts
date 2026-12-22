@@ -192,6 +192,11 @@ export function parseFullProfile(text: string) {
     if (section === "positions" || section === "roles") {
       const pos = line.match(positionPattern)?.join(" / ");
       if (pos && !details.positions) details.positions = positionText(pos);
+      else if (pos && section === "positions") {
+        const known = profilePositions(details.positions);
+        const additional = profilePositions(pos).filter((position) => !known.includes(position));
+        if (additional.length) details.positions = [details.positions, ...new Set(additional)].join(", ");
+      }
       const best = line.match(/^Best Role(?:\s*[:=]\s*|\s+)(.+)$/i)?.[1] ??
         (/^Best Role$/i.test(line) ? next : line);
       if (roleName.test(best)) details.bestRole ??= best;
@@ -250,10 +255,11 @@ export function parseFullProfile(text: string) {
   }
 
   if (topRoles.length) details.topRoles = topRoles.join(" / ");
-  const position = profilePositions(details.positions)[0];
-  const parsed = parseAttributes((!position || position === "GK" ? [...attrs, ...keeperAttrs] : attrs).join("\n"));
-  const wanted = position === "GK" ? [...groups[1], ...groups[2], ...groups[3], "Passing", "First Touch", "Heading", "Technique"]
-    : position ? groups.slice(0, 3).flat() : groups.flat();
+  const positions = profilePositions(details.positions);
+  const position = positions[0];
+  const parsed = parseAttributes((!position || positions.includes("GK") ? [...attrs, ...keeperAttrs] : attrs).join("\n"));
+  const wanted = positions.length === 1 && position === "GK" ? [...groups[1], ...groups[2], ...groups[3], "Passing", "First Touch", "Heading", "Technique"]
+    : position && !positions.includes("GK") ? groups.slice(0, 3).flat() : groups.flat();
   parsed.profile.attributes = Object.fromEntries(Object.entries(parsed.profile.attributes).filter(([name]) => wanted.includes(name)));
   const left = weakerFoot(details.leftFoot ?? "");
   const right = weakerFoot(details.rightFoot ?? "");
