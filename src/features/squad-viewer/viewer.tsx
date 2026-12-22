@@ -1,15 +1,33 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { columns, empty, fields, issue, parseSquad, positions, wageAmount, type Draft, type Field, type Values } from "./parser";
+
+import AttributeEditor from "./attribute-editor";
+import { normalizeProfile, type AttributeProfile } from "./attribute-profile";
+import { playerRatings, ratingFields, ratingLabels, type PlayerRatings, type RatingField } from "./ratings";
 
 type List = "squad" | "targets";
 type Tab = List | "compare";
-type Player = { id: string; list: List; values: Values };
+type Player = { id: string; list: List; values: Values; profile?: AttributeProfile };
 type Review = { rows: Draft[]; list: List; id?: string };
 const labels: Record<Tab, string> = { squad: "My Squad", targets: "Transfer Targets", compare: "Compare" };
 const numeric = new Set<Field>(["age", "starts", "xg", "xa", "training", "ability", "potential", "wage"]);
-const tableFields = ["name", "position", "age", "nation", "ability", "potential", "starts", "morale", "wage"] as const;
+type SortField = Field | RatingField;
+const tableFields = ["name", "position", "age", ...ratingFields, "nation", "ability", "potential", "starts", "morale", "wage"] as const;
+const isRating = (field: SortField): field is RatingField => Object.hasOwn(ratingLabels, field);
+
+function RatingBadge({ field, ratings }: { field: RatingField; ratings?: PlayerRatings }) {
+  if (!ratings || ratings[field] === null) return <>—</>;
+  const value = ratings[field];
+  const estimatedCA = field === "ca" && !ratings.calculated;
+  const title = field === "ca"
+    ? (estimatedCA ? "Estimated from available Ability stars, wage and training" : ["Calculated RCA", ...ratings.assumptions].join(" "))
+    : field === "pa" ? "Estimated potential ability" : "Estimated PA minus CA";
+  return <span className={`sv-rating sv-rating-${field}`} title={title}>
+    {field === "gap" ? "+" : ""}{value}{estimatedCA && <small>Est.</small>}
+  </span>;
+}
 
 function decode(value: string): Player[] {
   const data = JSON.parse(value);
@@ -21,7 +39,10 @@ function decode(value: string): Player[] {
       !columns.every((field) => typeof player.values?.[field] === "string" && player.values[field].length <= 150) ||
       issue("name", player.values.name)) throw new Error();
     seen.add(player.id);
-    return { id: player.id, list: player.list, values: player.values };
+    return {
+      id: player.id, list: player.list, values: player.values,
+      profile: player.profile === undefined ? undefined : normalizeProfile(player.profile),
+    };
   });
 }
 
@@ -57,11 +78,13 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
   const [source, setSource] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
+  const [attributePlayer, setAttributePlayer] = useState("");
+  const [compareOrder, setCompareOrder] = useState<RatingField | "">("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [position, setPosition] = useState("");
-  const [sort, setSort] = useState<{ field: Field; descending: boolean }>({ field: "name", descending: false });
+  const [sort, setSort] = useState<{ field: SortField; descending: boolean }>({ field: "name", descending: false });
   const [compare, setCompare] = useState(["", ""]);
   const [accept, setAccept] = useState(false);
 
@@ -86,11 +109,25 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
   }, [storageKey]);
 
   const list: List = tab === "targets" ? "targets" : "squad";
+  const scores = useMemo(() => new Map(players.map((player) =>
+    [player.id, playerRatings(player.values, player.profile)])), [players]);
+  const editing = players.find((player) => player.id === attributePlayer);
+
+  function compareScore(a: Player | undefined, b: Player | undefined, field: RatingField, descending: boolean) {
+    const first = a ? scores.get(a.id)?.[field] : null;
+    const second = b ? scores.get(b.id)?.[field] : null;
+    if (first == null || second == null) return Number(first == null) - Number(second == null);
+    return descending ? second - first : first - second;
+  }
+
   const visible = players.filter((player) => player.list === list &&
     (!position || player.values.position === position) &&
     [player.values.name, player.values.nation].some((value) => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())))
     .sort((a, b) => {
       const { field, descending } = sort;
+      if (isRating(field)) {
+        return compareScore(a, b, field, descending) || a.values.name.localeCompare(b.values.name);
+      }
       const first = a.values[field], second = b.values[field];
       if (!first || !second) return Number(!first) - Number(!second);
       const order = field === "wage" ? wageAmount(first) - wageAmount(second) :
@@ -98,6 +135,7 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
       return (descending ? -order : order) || a.values.name.localeCompare(b.values.name);
     });
   const comparisons = compare.map((id) => players.find((player) => player.id === id));
+  const comparisonColumns = compareOrder ? [...comparisons].sort((a, b) => compareScore(a, b, compareOrder, true)) : comparisons;
   const warningCount = review?.rows.reduce((count, row) =>
     count + columns.filter((field) => row.notes[field] || issue(field, row.values[field])).length, 0) ?? 0;
   const missingName = review?.rows.some((row) => !!issue("name", row.values.name));
@@ -149,13 +187,21 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
     const additions = review.rows.map(({ values }) => ({
       id: review.id ?? crypto.randomUUID(), list: review.list, values,
     }));
-    if (persist((current) => [...current.filter(({ id }) => id !== review.id), ...additions],
+    if (persist((current) => review.id
+      ? current.map((player) => player.id === review.id ? { ...player, ...additions[0] } : player)
+      : [...current, ...additions],
       `Saved ${additions.length} ${additions.length === 1 ? "player" : "players"} to ${labels[review.list]}.`)) {
       setTab(review.list);
       setReview(null);
       setImportOpen(false);
       setSource("");
     }
+  }
+
+  function saveAttributes(profile: AttributeProfile) {
+    if (!editing) return;
+    if (persist((current) => current.map((player) => player.id === editing.id ? { ...player, profile } : player),
+      `Saved attributes for ${editing.values.name}.`)) setAttributePlayer("");
   }
 
   function exportBackup() {
@@ -210,7 +256,7 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
 
       <nav className="sv-tabs" aria-label="Squad Viewer">
         {(Object.keys(labels) as Tab[]).map((key) => (
-          <button key={key} type="button" aria-current={tab === key ? "page" : undefined}
+          <button key={key} type="button" disabled={!!editing} aria-current={tab === key ? "page" : undefined}
             onClick={() => { setTab(key); setQuery(""); setPosition(""); }}>
             {labels[key]} <span>{key === "compare" ? comparisons.filter(Boolean).length : players.filter((player) => player.list === key).length}</span>
           </button>
@@ -219,7 +265,8 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
 
       {(status || error) && <p className={error ? "sv-message sv-error" : "sv-message"} role={error ? "alert" : "status"}>{error || status}</p>}
 
-      {review ? (
+      {editing ? <AttributeEditor key={editing.id} values={editing.values} existing={editing.profile}
+        onSave={saveAttributes} onCancel={() => setAttributePlayer("")} /> : review ? (
         <section className="sv-panel sv:space-y-4" aria-labelledby="review-title">
           <div className="sv:flex sv:flex-wrap sv:items-end sv:justify-between sv:gap-3">
             <div><h2 id="review-title">Review players</h2><p className="sv-muted">{review.rows.length} rows · {warningCount} fields to check</p></div>
@@ -274,12 +321,25 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
               </select>
             </label>)}
           </div>
-          {comparisons.some(Boolean) ? <div className="sv-scroll"><table className="sv-table sv-comparison">
-            <thead><tr><th scope="col">Field</th>{comparisons.map((player, index) => <th scope="col" key={index}>{player?.values.name || "Select a player"}</th>)}</tr></thead>
-            <tbody>{columns.filter((field) => field !== "name").map((field) => <tr key={field}>
-              <th scope="row">{fields[field]}</th>{comparisons.map((player, index) => <td key={index}>{show(field, player?.values[field] ?? "")}</td>)}
-            </tr>)}</tbody>
-          </table></div> : <p className="sv-muted">Choose two players from either list to compare their details.</p>}
+          {comparisons.some(Boolean) ? <>
+            <label className="sv-order">Order comparison by
+              <select aria-label="Order comparison by" value={compareOrder} onChange={(event) => setCompareOrder(event.target.value as RatingField | "")}>
+                <option value="">Selection order</option>
+                {ratingFields.map((field) => <option key={field} value={field}>{ratingLabels[field]} (highest first)</option>)}
+              </select>
+            </label>
+            <div className="sv-scroll"><table className="sv-table sv-comparison">
+              <thead><tr><th scope="col">Field</th>{comparisonColumns.map((player, index) => <th scope="col" key={index}>{player?.values.name || "Select a player"}</th>)}</tr></thead>
+              <tbody>
+                {ratingFields.map((field) => <tr key={field}><th scope="row">{field === "pa" ? "Estimated PA" : ratingLabels[field]}</th>
+                  {comparisonColumns.map((player, index) => <td key={index}><RatingBadge field={field} ratings={player && scores.get(player.id)} /></td>)}
+                </tr>)}
+                {columns.filter((field) => field !== "name").map((field) => <tr key={field}>
+                  <th scope="row">{fields[field]}</th>{comparisonColumns.map((player, index) => <td key={index}>{show(field, player?.values[field] ?? "")}</td>)}
+                </tr>)}
+              </tbody>
+            </table></div>
+          </> : <p className="sv-muted">Choose two players from either list to compare their details.</p>}
         </section>
       ) : (
         <>
@@ -302,19 +362,36 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
               <select aria-label="Filter by position" value={position} onChange={(event) => setPosition(event.target.value)}>
                 <option value="">All positions</option>{positions.map((code) => <option key={code}>{code}</option>)}
               </select>
+              <select aria-label="Sort by rating" value={isRating(sort.field) ? `${sort.field}:${sort.descending ? "desc" : "asc"}` : ""}
+                onChange={(event) => {
+                  if (!event.target.value) { setSort({ field: "name", descending: false }); return; }
+                  const [field, direction] = event.target.value.split(":");
+                  setSort({ field: field as RatingField, descending: direction === "desc" });
+                }}>
+                <option value="">Sort by rating</option>
+                {ratingFields.flatMap((field) => [
+                  <option key={field + ":desc"} value={field + ":desc"}>{ratingLabels[field]} (highest first)</option>,
+                  <option key={field + ":asc"} value={field + ":asc"}>{ratingLabels[field]} (lowest first)</option>,
+                ])}
+              </select>
               {!!comparisons.filter(Boolean).length && <button className="sv-button" onClick={() => setTab("compare")}>Compare selected ({comparisons.filter(Boolean).length})</button>}
             </div>
+            {!!visible.length && <p className="sv-muted sv-rating-key">CA and PA are out of 200. Est. marks baseline CA. PA and Growth Gap are estimates.</p>}
             {visible.length ? <div className="sv-scroll" tabIndex={0} aria-label={labels[list] + " player table"}>
               <table className="sv-table">
                 <thead><tr>{tableFields.map((field) => <th key={field} scope="col" aria-sort={sort.field === field ? sort.descending ? "descending" : "ascending" : undefined}>
-                  <button onClick={() => setSort({ field, descending: sort.field === field && !sort.descending })}>
-                    {field === "name" ? "Player" : fields[field]} {sort.field === field ? sort.descending ? "↓" : "↑" : "↕"}
+                  <button onClick={() => setSort({ field, descending: sort.field === field ? !sort.descending : isRating(field) })}>
+                    {field === "name" ? "Player" : isRating(field) ? ratingLabels[field] : fields[field]} {sort.field === field ? sort.descending ? "↓" : "↑" : "↕"}
                   </button>
                 </th>)}<th scope="col">Compare</th></tr></thead>
                 <tbody>{visible.map((player) => <tr key={player.id}>
                   {tableFields.map((field) => <td key={field}>{field === "name"
-                    ? <button className="sv-name" onClick={() => begin([{ values: player.values, notes: {} }], player.list, player.id)}>{player.values.name}</button>
-                    : show(field, player.values[field])}</td>)}
+                    ? <div className="sv-player-actions">
+                        <button className="sv-name" onClick={() => begin([{ values: player.values, notes: {} }], player.list, player.id)}>{player.values.name}</button>
+                        <button className="sv-attribute-action" aria-label={`Paste Player Attributes for ${player.values.name}`}
+                          onClick={() => { setError(""); setStatus(""); setAttributePlayer(player.id); }}>Paste attributes</button>
+                      </div>
+                    : isRating(field) ? <RatingBadge field={field} ratings={scores.get(player.id)} /> : show(field, player.values[field])}</td>)}
                   <td><button className="sv-button sv-compare" aria-label={`Compare ${player.values.name}`} aria-pressed={compare.includes(player.id)} onClick={() => selectPlayer(player.id)}>
                     {compare.includes(player.id) ? "✓" : "+"}
                   </button></td>

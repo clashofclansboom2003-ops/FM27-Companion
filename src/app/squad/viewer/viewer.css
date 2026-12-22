@@ -113,3 +113,59 @@
 .sv-picker { display: grid; gap: 6px; min-width: 0; }
 .sv-comparison th, .sv-comparison td { white-space: normal; overflow-wrap: anywhere; }
 .sv-comparison { table-layout: fixed; }
+
+.sv-rating {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 37px;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.sv-rating-ca { color: #80f1c4; background: #16392f; }
+.sv-rating-pa { color: #d6c2ff; background: #352955; }
+.sv-rating-gap { color: #ffdf91; background: #413418; }
+.sv-rating small, .sv-rating-key { font-size: .82rem; }
+.sv-player-actions { min-width: 125px; }
+.sv-player-actions button { display: block; }
+.sv-attribute-action {
+  min-height: 44px;
+  text-align: left;
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.sv-attribute-action:hover { color: var(--mint); }
+.sv-order, .sv-attribute-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.sv-attribute-foot, .sv-attribute-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+.sv-attribute-grid fieldset {
+  border: 1px solid var(--sv-border);
+  border-radius: 8px;
+  margin: 0;
+  min-width: 0;
+  padding: 8px;
+}
+.sv-attribute-grid legend { padding-inline: 6px; font-weight: 800; }
+.sv-attribute-grid label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 58px;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+.sv-attribute-grid label small { display: block; color: var(--muted); }
+.sv-attribute-grid label.sv-attribute-warning { background: #3b321a; color: #ffe496; }
+.sv-attribute-grid input { width: 100%; }

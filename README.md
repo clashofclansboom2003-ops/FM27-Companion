@@ -8,6 +8,12 @@ My Squad supports local screenshot recognition, editable review and dated Supaba
 
 Open **Squad Viewer & Transfer Targets** from My Squad to paste Apple OCR text. Put `===NEXT===` on its own line between each left and right screenshot. Review the highlighted cells and enter star ratings before saving. This viewer saves to the signed-in account’s browser storage. Export a JSON backup to move the lists to another browser. Importing a backup adds players and skips records already present.
 
+### Ability estimates
+
+Use **Paste attributes** on any saved player to review and save ratings from the Attributes screen. The viewer calculates single-position RCA using the published [FM21 pre-game editor weights](https://www.fmscout.com/a-guide-to-current-ability-in-football-manager.html?pg=1) and [measured scaling](https://www.fmscout.com/a-guide-to-current-ability-in-football-manager.html?pg=3), `clamp(round(20 × weighted average − 121), 1, 200)`. A uniform 10 gives 79 and a uniform 16 gives 199. This public model approximates FM27 Touch RCA and does not account for position familiarity or hidden attribute fractions. Unknown weak foot and hidden goalkeeper Heading use 10/20. Qualitative foot ratings use the midpoint values from the [FM Scout calculator](https://www.fmscout.com/f-current-ability-calculator.html).
+
+With incomplete inputs, baseline CA uses the squad's available Ability stars, weekly wage and Training Rating. PA is an estimate based on CA, age, Potential stars, personality and Training Rating. CA, PA and the growth gap recalculate from the saved inputs, which are included in JSON backups.
+
 ## Technology
 
 - **Next.js 16** with the App Router
