@@ -258,9 +258,9 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
 
   return (
     <>
-      <header className={`sv-heading sv:flex sv:flex-wrap sv:items-end sv:justify-between sv:gap-4 ${view === "import" ? "sv-import-heading" : ""}`}>
+      <header className={`sv-heading ${view === "lists" ? "sv-hero" : ""} sv:flex sv:flex-wrap sv:items-end sv:justify-between sv:gap-4 ${view === "import" ? "sv-import-heading" : ""}`}>
         <div>
-          <p className="sv-kicker">{view === "import" ? "Player workspace" : "FM27 Touch"}</p>
+          <p className="sv-kicker"><span aria-hidden="true" />{view === "import" ? "Player workspace" : "FM27 Touch"}</p>
           <h1>{view === "import" ? "Import Players" : "Squad Viewer"}</h1>
           <p className="sv-muted">{view === "import" ? "Paste player tables or a full profile, review the details, then save." : "Review your squad, manage transfer targets and compare players."}</p>
         </div>
@@ -393,7 +393,7 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
         </section>
       ) : (
         <>
-          <section className="sv-panel sv:space-y-4" aria-labelledby="list-title">
+          <section className="sv-panel sv-list-panel sv:space-y-4" aria-labelledby="list-title">
             <div className="sv:flex sv:flex-wrap sv:items-center sv:justify-between sv:gap-3">
               <div><h2 id="list-title">{labels[list]}</h2><p className="sv-muted">{visible.length} shown · Saved in this browser</p></div>
               <div className="sv:flex sv:flex-wrap sv:gap-2"><button className="sv-button" disabled={!ready} onClick={() => begin([{ values: empty(), notes: {} }])}>Add player</button></div>

@@ -203,3 +203,56 @@
 
 .sv-wage { display: inline-grid; gap: 2px; }
 .sv-wage small { color: var(--muted); }
+
+/* Squad Viewer Stitch visual treatment */
+.sv { --sv-border: #1e293b; --sv-soft: #0e131e; --sv-accent: #10b981; padding-block: 24px 48px; }
+.sv-hero { position: relative; isolation: isolate; min-height: 156px; display: flex; align-items: center; overflow: hidden; margin: 0 0 20px; padding: 24px; border: 1px solid #1e293b; border-radius: 16px; background: #131926; }
+.sv-hero::before, .sv-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; }
+.sv-hero::before { background: var(--stadium) center 54% / cover no-repeat; opacity: .7; }
+.sv-hero::after { background: linear-gradient(90deg, #0b0f17 0%, rgb(11 15 23 / .91) 48%, rgb(11 15 23 / .28) 100%); }
+.sv-heading { margin-bottom: 0; }
+.sv-heading > div { position: relative; z-index: 1; }
+.sv-heading h1 { margin: 4px 0 2px; font: 800 clamp(2rem, 5vw, 3rem)/1.08 var(--font-display), sans-serif; letter-spacing: .02em; text-transform: uppercase; }
+.sv-heading .sv-muted { font-size: 14px; }
+.sv-kicker { display: flex; align-items: center; gap: 10px; color: #10b981; font-size: 12px; letter-spacing: .08em; }
+.sv-kicker span { width: 20px; height: 2px; background: #10b981; border-radius: 999px; }
+.sv-tabs { margin-bottom: 0; padding: 4px; border-radius: 10px; background: #131926; }
+.sv-tabs button { min-height: 40px; padding: 7px 14px; border-radius: 7px; font-size: 13px; }
+.sv-tabs button[aria-current] { background: #0b2e24; border: 1px solid #10b981; color: #4edea3; }
+.sv-panel { padding: 0; border-color: #1e293b; border-radius: 12px; background: #131926; overflow: hidden; }
+.sv-list-panel > :first-child { padding: 20px 24px 16px; }
+.sv-list-panel h2 { color: #f1f5f9; font: 700 22px/1.2 var(--font-display), sans-serif; letter-spacing: .02em; text-transform: uppercase; }
+.sv-list-panel > :first-child .sv-muted { margin-top: 3px; font-size: 13px; }
+.sv-button { min-height: 40px; padding: 8px 14px; border-radius: 7px; border-color: #1e293b; background: #192233; color: #f1f5f9; font-size: 13px; }
+.sv-list-panel > :first-child > div:last-child .sv-button { background: #10b981; border-color: #10b981; color: #002113; }
+.sv-list-panel > :nth-child(2) { padding: 0 24px 16px; gap: 12px; border-bottom: 1px solid #1e293b; }
+.sv-list-panel > :nth-child(2) input, .sv-list-panel > :nth-child(2) select { min-height: 40px; border-radius: 7px; background: #0e131e; border-color: #1e293b; font-size: 13px; }
+.sv-list-panel > :nth-child(3) { padding: 12px 24px; font-size: 13px; }
+.sv-scroll { border: 0; border-radius: 0; }
+.sv-table { min-width: 1040px; }
+.sv-table :is(th, td) { padding: 11px 12px; border-bottom-color: #1e293b; }
+.sv-table th { background: #0e131e; color: #94a3b8; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.sv-table th button { min-height: 36px; font-size: 12px; }
+.sv-table td { font-size: 13px; }
+.sv-table tbody tr { transition: background-color .15s ease-out; }
+.sv-table tbody tr:hover td { background: #192233; }
+.sv-table tbody tr:nth-child(even) td { background: transparent; }
+.sv-table tbody tr:nth-child(even):hover td { background: #192233; }
+.sv-table :is(th, td):first-child { background: #131926; }
+.sv-table th:first-child { background: #0e131e; }
+.sv-player-actions { min-width: 135px; }
+.sv-name { color: #10b981; font-size: 15px; }
+.sv-attribute-action { min-height: 28px; font-size: 12px; font-weight: 400; }
+.sv-rating-ca { color: #4edea3; background: #0b2e24; }
+.sv-rating-pa { color: #ddd6fe; background: #1e1b38; }
+.sv-rating-gap { color: #fcd34d; background: #2a1f0d; }
+.sv-rating { padding: 4px 9px; border-radius: 5px; }
+.sv-empty { margin: 16px 24px 24px; background: #0e131e; }
+@media (max-width: 700px) {
+  .sv { padding-block: 16px 32px; }
+  .sv-hero { min-height: 140px; padding: 20px 16px; }
+  .sv-list-panel > :first-child { padding: 16px; }
+  .sv-list-panel > :nth-child(2) { padding: 0 16px 14px; }
+  .sv-list-panel > :nth-child(3) { padding-inline: 16px; }
+  .sv-table :is(th, td) { padding-inline: 10px; }
+}
