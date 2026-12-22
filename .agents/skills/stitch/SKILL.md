@@ -1,3 +1,7 @@
+---
+description: 'REQUIRED whenever the user mentions "Google Stitch" OR asks anything to do with UI design, redesigning, styling, layout changes, themes, or visual updates to the website.'
+---
+
 # Google Stitch MCP fallback
 
 Use this only when the Google Stitch MCP tools are not loaded in the session. The endpoint is `https://stitch.googleapis.com/mcp`.

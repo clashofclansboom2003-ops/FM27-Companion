@@ -79,3 +79,6 @@ Keep the final response concise and include:
 - Commit ID, when applicable.
 
 Avoid lengthy technical explanations unless requested.
+
+## Google Stitch Design Trigger
+- Whenever the user mentions "Google Stitch" OR asks for any UI design, redesign, layout, styling, or visual change, immediately load and follow the `$stitch` skill before writing any frontend code.
