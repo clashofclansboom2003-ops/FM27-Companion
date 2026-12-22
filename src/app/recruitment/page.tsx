@@ -1,5 +1,5 @@
-import ToolPlaceholder from "@/components/layout/tool-placeholder";
+import { redirect } from "next/navigation";
 
 export default function RecruitmentPage() {
-  return <ToolPlaceholder slug="recruitment" />;
+  redirect("/squad/viewer?tab=targets");
 }

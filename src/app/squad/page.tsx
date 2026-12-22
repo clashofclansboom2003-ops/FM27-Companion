@@ -1,3 +1,4 @@
+import Link from "next/link";
 import SiteHeader from "@/components/layout/site-header";
 import SiteFooter from "@/components/layout/site-footer";
 import SectionIcon from "@/components/ui/section-icon";
@@ -18,6 +19,9 @@ export default function SquadPage() {
             Import FM27 Touch screenshots and track your players by career.
           </p>
         </section>
+        <nav className="jump" aria-label="Squad tools">
+          <Link className="chip" href="/squad/viewer">Open Squad Viewer &amp; Transfer Targets</Link>
+        </nav>
         <Importer />
       </main>
       <SiteFooter />

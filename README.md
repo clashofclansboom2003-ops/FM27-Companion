@@ -6,6 +6,8 @@ A mobile-first companion website for managing a Football Manager 2027 Touch save
 
 My Squad supports local screenshot recognition, editable review and dated Supabase imports. See the [setup and accuracy notes](docs/database/player-import.md) before saving players.
 
+Open **Squad Viewer & Transfer Targets** from My Squad to paste Apple OCR text. Put `===NEXT===` on its own line between each left and right screenshot. Review the highlighted cells and enter star ratings before saving. This viewer saves to the signed-in account’s browser storage. Export a JSON backup to move the lists to another browser. Importing a backup adds players and skips records already present.
+
 ## Technology
 
 - **Next.js 16** with the App Router

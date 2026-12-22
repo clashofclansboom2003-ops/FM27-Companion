@@ -1,5 +1,5 @@
-import ToolPlaceholder from "@/components/layout/tool-placeholder";
+import { redirect } from "next/navigation";
 
 export default function ComparisonsPage() {
-  return <ToolPlaceholder slug="comparisons" />;
+  redirect("/squad/viewer?tab=compare");
 }
