@@ -145,30 +145,11 @@
   flex-wrap: wrap;
   gap: 8px 14px;
 }
-.sv-attribute-foot, .sv-attribute-grid {
+.sv-attribute-foot {
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
 }
-.sv-attribute-grid fieldset {
-  border: 1px solid var(--sv-border);
-  border-radius: 8px;
-  margin: 0;
-  min-width: 0;
-  padding: 8px;
-}
-.sv-attribute-grid legend { padding-inline: 6px; font-weight: 800; }
-.sv-attribute-grid label {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 58px;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 6px;
-  border-radius: 5px;
-}
-.sv-attribute-grid label small { display: block; color: var(--muted); }
-.sv-attribute-grid label.sv-attribute-warning { background: #3b321a; color: #ffe496; }
-.sv-attribute-grid input { width: 100%; }
 
 .sv-profile-details {
   display: grid;
@@ -183,6 +164,8 @@
 .sv-profile-details dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 
 .sv-pa-error { color: #ffb4a9; }
+.sv-comparison-attributes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+.sv-comparison-attributes h3 { margin: 0 0 8px; font-size: 14px; }
 .sv-import-page { display: grid; gap: 14px; }
 .sv-import-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .sv-import-modes button { display: grid; gap: 5px; padding: 15px 16px; text-align: left; border: 1px solid var(--sv-border); border-radius: 8px; background: var(--panel); min-height: 72px; }
@@ -191,4 +174,4 @@
 .sv-import-modes button.active { border-color: var(--mint); box-shadow: inset 3px 0 var(--mint); background: #14251f; }
 .sv-import-help { padding: 12px 14px; color: var(--muted); border: 1px solid var(--sv-border); border-radius: 7px; background: var(--sv-soft); font-size: 13px; }
 .sv-empty a { display: inline-block; margin-left: 5px; color: var(--mint); font-weight: 800; text-decoration: underline; }
-@media (max-width: 600px) { .sv-import-modes { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .sv-import-modes, .sv-comparison-attributes { grid-template-columns: 1fr; } }

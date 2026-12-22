@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Link from "next/link";
+import PlayerAttributesGrid from "@/components/player-attributes-grid";
 import { columns, empty, fields, issue, parseSquad, positions, wageAmount, type Draft, type Field, type Values } from "./parser";
 
 import AttributeEditor, { type ProfileTarget, type RatingEdits } from "./attribute-editor";
@@ -401,6 +402,13 @@ export default function Viewer({ storageKey, initialTab, view = "lists" }: { sto
                 </tr>)}
               </tbody>
             </table></div>
+            <div className="sv-comparison-attributes">
+              {comparisonColumns.map((player) => player ? <section key={player.id}>
+                <h3>{player.values.name} · Attributes</h3>
+                <PlayerAttributesGrid position={player.values.position} attributes={player.profile?.attributes}
+                  leftFoot={player.details?.leftFoot} rightFoot={player.details?.rightFoot} />
+              </section> : null)}
+            </div>
           </> : <p className="sv-muted">Choose two players from either list to compare their details.</p>}
         </section>
       ) : (

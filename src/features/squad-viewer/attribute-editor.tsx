@@ -8,6 +8,7 @@ import { empty, issue, type Values } from "./parser";
 import { isFullProfile, matchProfile, parseFullProfile, profileFields, type ProfileDetails, type ProfileField } from "./full-profile";
 import { profileValues } from "./profile-values";
 import PAInput from "./pa-input";
+import PlayerAttributesGrid from "@/components/player-attributes-grid";
 
 export type ProfileList = "squad" | "targets";
 export type ProfileTarget = { id: string; list: ProfileList; values: Values; profile?: AttributeProfile; details?: ProfileDetails; paOverride?: number };
@@ -195,29 +196,13 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
           </select>
         </label>
       </div>
-      <div className="sv-attribute-grid">
-        {sections.map((section, i) => (
-          <fieldset key={i}>
-            <legend>{[values.position === "GK" ? "Goalkeeping" : "Technical", "Mental", "Physical", "Other attributes"][i]}</legend>
-            {section.map((name) => {
-              const value = draft.attributes[name] ?? "";
-              const optional = values.position === "GK" && name === "Heading";
-              const warning = conflicts.includes(name) || ((!optional || !!value) && !attributeValue(value));
-              return (
-                <label className={warning ? "sv-attribute-warning" : undefined} key={name}>
-                  <span>{name}{optional && <small>Optional for GK</small>}</span>
-                  <input value={value} inputMode="numeric" maxLength={8}
-                    aria-invalid={!!value && !attributeValue(value)}
-                    onChange={(event) => {
-                      setDraft({ ...draft, attributes: { ...draft.attributes, [name]: event.target.value.trim() } });
-                      setConflicts(conflicts.filter((field) => field !== name));
-                    }} />
-                </label>
-              );
-            })}
-          </fieldset>
-        ))}
-      </div>
+      <PlayerAttributesGrid position={values.position} attributes={draft.attributes}
+        leftFoot={details.leftFoot} rightFoot={details.rightFoot}
+        invalidAttributes={[...conflicts, ...Object.entries(draft.attributes).filter(([, value]) => value && !attributeValue(value)).map(([name]) => name)]}
+        onAttributeChange={(name, value) => {
+          setDraft({ ...draft, attributes: { ...draft.attributes, [name]: value } });
+          setConflicts(conflicts.filter((field) => field !== name));
+        }} />
       <div className="sv:flex sv:flex-wrap sv:gap-2">
         <button className="sv-button sv-primary" onClick={save}
           disabled={invalid || invalidPA || (!!draft.weakFoot && weakerFoot(draft.weakFoot) === undefined) || !!conflicts.length ||
