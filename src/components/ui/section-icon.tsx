@@ -4,6 +4,15 @@ import type { SectionSlug } from "@/config/sections";
 // 1.6px round strokes, coloured by the surrounding text colour.
 
 const icons: Record<SectionSlug, React.ReactNode> = {
+  // A searchable player card
+  database: (
+    <>
+      <circle cx="10.5" cy="8" r="4" />
+      <path d="M3.5 20c0-3.5 2.8-6 7-6 1.2 0 2.3.2 3.2.6" />
+      <circle cx="17" cy="17" r="4" />
+      <path d="m20 20 2 2" />
+    </>
+  ),
   // Six dots in a formation
   squad: (
     <>

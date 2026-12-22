@@ -8,6 +8,7 @@ export type SectionSlug =
   | "squad"
   | "development"
   | "recruitment"
+  | "database"
   | "comparisons"
   | "watchlist"
   | "staff"
@@ -63,6 +64,17 @@ export const sections: Record<SectionSlug, Section> = {
       "Set a transfer budget and a wage ceiling",
       "Tell first-team targets apart from prospects",
       "Find players who fix a weakness in your squad",
+    ],
+  },
+  database: {
+    slug: "database",
+    title: "Player Database",
+    href: "/database",
+    summary: "Search your squad, targets and imported players together.",
+    intro: "Browse every player in one scouting table.",
+    planned: [
+      "Filter your saved players by position, age and ability",
+      "Compare attributes, contracts and wages at a glance",
     ],
   },
   comparisons: {
@@ -155,7 +167,7 @@ export const sectionGroups: SectionGroup[] = [
     id: "recruitment",
     title: "Recruitment",
     blurb: "Find, compare and track the people you could bring in.",
-    slugs: ["recruitment", "comparisons", "watchlist", "staff"],
+      slugs: ["database", "recruitment", "comparisons", "watchlist", "staff"],
   },
 ];
 
