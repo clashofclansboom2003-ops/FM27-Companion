@@ -1,3 +1,5 @@
+import { positionText } from "../player-import/model.ts";
+
 // FM Scout's published FM21 pre-game editor table, section 2 of its CA guide.
 // Column order: GK, D(R/L), D(C), WB(R/L), DM, M(R/L), M(C), AM(R/L), AM(C), ST(C).
 // The chart lists GK First Touch and Passing in its goalkeeping section.
@@ -38,7 +40,6 @@ export const rcaWeights: Record<string, readonly number[]> = {
   Pace:                [3, 5, 5, 6, 4, 6, 5, 10, 7, 7],
   Stamina:             [1, 6, 3, 7, 4, 5, 6, 7, 6, 6],
   Strength:            [4, 4, 6, 4, 5, 3, 4, 3, 3, 6],
-  "Weaker Foot":       [3, 4, 4.5, 4, 5, 5, 6, 5.5, 7, 7.5],
   "Aerial Reach":      [6],
   "Command Of Area":   [6],
   Communication:       [5],
@@ -58,6 +59,18 @@ const positionColumn: Record<string, number> = {
   "AM (C)": 8, "ST (C)": 9,
 };
 
+export const positionPattern = /\b(?:GK|DM|(?:D|WB|M|AM|ST)(?:\s*\/\s*(?:D|WB|M|AM|ST))*\s*\(\s*[RLC](?:[RLC, ]*[RLC])?\s*\))/gi;
+
+export function profilePositions(text = "") {
+  return [...text.matchAll(positionPattern)].flatMap(([position]) => {
+    const normalized = positionText(position);
+    const split = normalized.match(/^([A-Z/]+) \(([RLC, ]+)\)$/);
+    if (!split) return [normalized];
+    return split[1].split("/").flatMap((base) =>
+      [...new Set(split[2].match(/[RLC]/g))].map((side) => `${base} (${side})`));
+  });
+}
+
 export const attributeValue = (text: string) => /^([1-9]|1\d|20)$/.test(text);
 
 export const footRatings = {
@@ -75,31 +88,45 @@ export function clampAbility(value: number) {
   return Math.min(200, Math.max(1, Math.round(value)));
 }
 
-export function recommendedCA(position: string, attributes: Record<string, string>, foot: string) {
-  const column = positionColumn[position];
-  if (typeof column !== "number") return null;
-  const weaker = weakerFoot(foot);
+const weakFootPoints = [[3, 0], [7, 1], [10, 2.5], [13, 4], [16, 5], [19, 6]] as const;
+
+function weakFootCost(value: number) {
+  const upper = weakFootPoints.findIndex(([rating]) => rating >= value);
+  if (upper < 0) return 6;
+  if (upper === 0) return 0;
+  const [fromRating, fromCost] = weakFootPoints[upper - 1];
+  const [toRating, toCost] = weakFootPoints[upper];
+  return fromCost + (toCost - fromCost) * (value - fromRating) / (toRating - fromRating);
+}
+
+export function recommendedCA(position: string | string[], attributes: Record<string, string>, foot: string | string[]) {
+  const positions = [...new Set([position].flat().flatMap(profilePositions))].filter((key) =>
+    Object.hasOwn(positionColumn, key));
+  if (!positions.length) return null;
+  const columns = positions.map((key) => positionColumn[key]);
   const assumptions: string[] = [];
   let weightedSum = 0;
   let totalWeight = 0;
   for (const [name, weights] of Object.entries(rcaWeights)) {
-    const weight = weights[column] || 0;
+    const weight = Math.max(...columns.map((column) => weights[column] ?? 0));
     if (!weight) continue;
     const raw = attributes[name] ?? "";
     let value = attributeValue(raw) ? Number(raw) : undefined;
-    if (name === "Weaker Foot") {
-      value = weaker ?? 10;
-      if (weaker === undefined) assumptions.push("Weak foot assumed 10/20.");
-      else if (!attributeValue(foot)) assumptions.push(`Weak foot label mapped to ${weaker}/20.`);
-    } else if (column === 0 && name === "Heading" && !raw) {
+    if (name === "Heading" && positions.length === 1 && positions[0] === "GK" && !raw) {
       value = 10;
       assumptions.push("Hidden goalkeeper Heading assumed 10/20.");
     }
     if (value === undefined) return null;
-    weightedSum += value * weight;
+    weightedSum += (value * 5 - 2.5) * weight;
     totalWeight += weight;
   }
 
-  // FM Scout's measured line: 8 → 39, 10 → 79, 12 → 119, 14 → 159, 16 → 199.
-  return { ca: clampAbility(weightedSum * (20 / totalWeight) - 121), assumptions };
+  const feet = [foot].flat().map(weakerFoot).filter((rating) => rating !== undefined);
+  const footCost = weakFootCost(feet.length ? Math.min(...feet) : 10);
+  assumptions.push(feet.length ? `Weak foot adds ${Number(footCost.toFixed(2))} CA.` : "Unknown weak foot treated as Reasonable (+2.5 CA).");
+  const versatility = Math.min(2, positions.length - 1);
+  if (versatility) assumptions.push(`Listed positions add ${versatility} versatility CA.`);
+
+  // Shared linear calibration fitted to the Estêvão and Reece James fixtures.
+  return { ca: clampAbility(5.5 * weightedSum / totalWeight - 217.5 + footCost + versatility), assumptions };
 }

@@ -3,16 +3,17 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { columns, empty, fields, issue, parseSquad, positions, wageAmount, type Draft, type Field, type Values } from "./parser";
 
-import AttributeEditor, { type ProfileTarget } from "./attribute-editor";
+import AttributeEditor, { type ProfileTarget, type RatingEdits } from "./attribute-editor";
 import { normalizeDetails, type ProfileDetails } from "./full-profile";
 import { profileValues } from "./profile-values";
 import { normalizeProfile, type AttributeProfile } from "./attribute-profile";
-import { playerRatings, ratingFields, ratingLabels, type PlayerRatings, type RatingField } from "./ratings";
+import PAInput from "./pa-input";
+import { paOverrideIssue, playerRatings, ratingFields, ratingLabels, type PlayerRatings, type RatingField } from "./ratings";
 
 type List = "squad" | "targets";
 type Tab = List | "compare";
 type Player = ProfileTarget;
-type Review = { rows: Draft[]; list: List; id?: string };
+type Review = { rows: (Draft & { paEdit?: string })[]; list: List; id?: string };
 const labels: Record<Tab, string> = { squad: "My Squad", targets: "Transfer Targets", compare: "Compare" };
 const numeric = new Set<Field>(["age", "starts", "xg", "xa", "training", "ability", "potential", "wage"]);
 type SortField = Field | RatingField;
@@ -25,9 +26,9 @@ function RatingBadge({ field, ratings }: { field: RatingField; ratings?: PlayerR
   const estimatedCA = field === "ca" && !ratings.calculated;
   const title = field === "ca"
     ? (estimatedCA ? "Estimated from available Ability stars, wage and training" : ["Calculated RCA", ...ratings.assumptions].join(" "))
-    : field === "pa" ? "Estimated potential ability" : "Estimated PA minus CA";
+    : field === "pa" ? (ratings.paSource === "manual" ? "Manual potential ability" : "Estimated potential ability") : "PA minus CA";
   return <span className={`sv-rating sv-rating-${field}`} title={title}>
-    {field === "gap" ? "+" : ""}{value}{estimatedCA && <small>Est.</small>}
+    {field === "gap" ? "+" : ""}{value}{estimatedCA && <small>Est.</small>}{field === "pa" && ratings.paSource === "manual" && <small>Manual</small>}
   </span>;
 }
 
@@ -40,9 +41,11 @@ function decode(value: string): Player[] {
       !["squad", "targets"].includes(player.list) ||
       !columns.every((field) => typeof player.values?.[field] === "string" && player.values[field].length <= 150) ||
       issue("name", player.values.name)) throw new Error();
+    if (player.paOverride !== undefined && (typeof player.paOverride !== "number" ||
+      paOverrideIssue(String(player.paOverride), null))) throw new Error();
     seen.add(player.id);
     return {
-      id: player.id, list: player.list, values: player.values,
+      id: player.id, list: player.list, values: player.values, paOverride: player.paOverride,
       profile: player.profile === undefined ? undefined : normalizeProfile(player.profile),
       details: player.details === undefined ? undefined : normalizeDetails(player.details),
     };
@@ -113,7 +116,7 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
 
   const list: List = tab === "targets" ? "targets" : "squad";
   const scores = useMemo(() => new Map(players.map((player) =>
-    [player.id, playerRatings(player.values, player.profile)])), [players]);
+    [player.id, playerRatings(player.values, player.profile, player)])), [players]);
   const editing = players.find((player) => player.id === attributePlayer);
 
   function compareScore(a: Player | undefined, b: Player | undefined, field: RatingField, descending: boolean) {
@@ -142,6 +145,14 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
   const warningCount = review?.rows.reduce((count, row) =>
     count + columns.filter((field) => row.notes[field] || issue(field, row.values[field])).length, 0) ?? 0;
   const missingName = review?.rows.some((row) => !!issue("name", row.values.name));
+
+  const reviewPlayer = review?.id ? players.find(({ id }) => id === review.id) : undefined;
+  const reviewScores = review?.rows.map((row) => {
+    const paOverride = row.paEdit === undefined ? reviewPlayer?.paOverride : row.paEdit ? Number(row.paEdit) : undefined;
+    return playerRatings(row.values, reviewPlayer?.profile, { details: reviewPlayer?.details, paOverride });
+  }) ?? [];
+  const invalidReviewPA = review?.rows.some((row, index) =>
+    row.paEdit !== undefined && !!paOverrideIssue(row.paEdit, reviewScores[index].ca));
 
   function persist(update: (current: Player[]) => Player[], message: string | (() => string)) {
     try {
@@ -186,9 +197,10 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
   }
 
   function save() {
-    if (!review || !ready || missingName || !review.rows.length || (warningCount && !accept)) return;
-    const additions = review.rows.map(({ values }) => ({
+    if (!review || !ready || missingName || invalidReviewPA || !review.rows.length || (warningCount && !accept)) return;
+    const additions = review.rows.map(({ values, paEdit }) => ({
       id: review.id ?? crypto.randomUUID(), list: review.list, values,
+      ...(paEdit !== undefined && { paOverride: paEdit ? Number(paEdit) : undefined }),
     }));
     if (persist((current) => review.id
       ? current.map((player) => player.id === review.id ? { ...player, ...additions[0] } : player)
@@ -201,24 +213,29 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
     }
   }
 
-  function saveAttributes(profile: AttributeProfile, details: ProfileDetails | undefined, target: string, destination: List) {
+  function saveAttributes(profile: AttributeProfile, details: ProfileDetails | undefined, target: string, destination: List, ratingEdits: RatingEdits) {
     const newPlayer = target === "new";
     const currentTarget = players.find((player) => player.id === target);
     if (!newPlayer && !currentTarget) return;
     const id = newPlayer ? crypto.randomUUID() : target;
     const savedList = currentTarget?.list ?? destination;
     const name = profileValues(currentTarget?.values ?? empty(), details ?? {}).name;
+    const applyRatings = (player: Player): Player => ({
+      ...player,
+      values: ratingEdits.potential === undefined ? player.values : { ...player.values, potential: ratingEdits.potential },
+      paOverride: ratingEdits.paOverride === undefined ? player.paOverride : ratingEdits.paOverride ?? undefined,
+    });
     if (persist((current) => {
-      if (newPlayer) return [...current, { id, list: savedList, values: profileValues(empty(), details ?? {}), profile, details }];
+      if (newPlayer) return [...current, applyRatings({ id, list: savedList, values: profileValues(empty(), details ?? {}), profile, details })];
       if (!current.some((player) => player.id === id)) throw new Error("Player missing");
-      return current.map((player) => player.id !== id ? player : !details ? { ...player, profile } : {
+      return current.map((player) => player.id !== id ? player : applyRatings(!details ? { ...player, profile } : {
         ...player,
         values: profileValues(player.values, details),
         details: { ...player.details, ...details },
         profile: { ...profile, attributes: { ...player.profile?.attributes, ...profile.attributes },
           weakFoot: profile.weakFoot || player.profile?.weakFoot || "",
           preferredFoot: profile.preferredFoot || player.profile?.preferredFoot || "" },
-      });
+      }));
     }, `Saved attributes for ${name}.`)) {
       setAttributePlayer(null);
       setTab(savedList);
@@ -299,10 +316,10 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
               </select>
             </label>
           </div>
-          {!!warningCount && <p className="sv-note">Check yellow fields before saving. Set Ability and Potential using the left or right half of a star.</p>}
+          {!!warningCount && <p className="sv-note">Check yellow fields before saving. Set Ability and Potential using half-stars. Include any white half-stars in Potential.</p>}
           <div className="sv-scroll" tabIndex={0} aria-label="Editable preview table">
             <table className="sv-table sv-review">
-              <thead><tr>{columns.map((field) => <th scope="col" key={field}>{fields[field]}</th>)}{!review.id && <th scope="col">Row actions</th>}</tr></thead>
+              <thead><tr>{columns.map((field) => <th scope="col" key={field}>{fields[field]}</th>)}<th scope="col">PA override</th>{!review.id && <th scope="col">Row actions</th>}</tr></thead>
               <tbody>{review.rows.map((row, index) => (
                 <tr key={index}>
                   {columns.map((field) => {
@@ -317,6 +334,11 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
                       {warning && <small>{warning}</small>}
                     </td>;
                   })}
+                  <td><PAInput label={`${row.values.name || `Row ${index + 1}`} PA override`}
+                    value={row.paEdit ?? String(reviewPlayer?.paOverride ?? "")} changed={row.paEdit !== undefined}
+                    ratings={reviewScores[index]} onChange={(paEdit) => setReview((current) => current && {
+                      ...current, rows: current.rows.map((item, i) => i === index ? { ...item, paEdit } : item),
+                    })} /></td>
                   {!review.id && <td><button className="sv-button" aria-label={`Skip ${row.values.name || `row ${index + 1}`}`}
                     onClick={() => { setAccept(false); setReview({ ...review, rows: review.rows.filter((_, i) => i !== index) }); }}>Skip</button></td>}
                 </tr>
@@ -326,7 +348,7 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
           {!!warningCount && <label className="sv-check"><input type="checkbox" checked={accept} onChange={(event) => setAccept(event.target.checked)} /> Save with remaining highlighted fields</label>}
           {missingName && <p className="sv-note">Enter a valid name for each player or skip the row.</p>}
           <div className="sv:flex sv:flex-wrap sv:gap-2">
-            <button className="sv-button sv-primary" disabled={!ready || !review.rows.length || missingName || (!!warningCount && !accept)} onClick={save}>Save reviewed players</button>
+            <button className="sv-button sv-primary" disabled={!ready || !review.rows.length || missingName || invalidReviewPA || (!!warningCount && !accept)} onClick={save}>Save reviewed players</button>
             <button className="sv-button" onClick={() => { setReview(null); setError(""); setStatus(""); }}>Cancel review</button>
           </div>
         </section>
@@ -354,7 +376,7 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
             <div className="sv-scroll"><table className="sv-table sv-comparison">
               <thead><tr><th scope="col">Field</th>{comparisonColumns.map((player, index) => <th scope="col" key={index}>{player?.values.name || "Select a player"}</th>)}</tr></thead>
               <tbody>
-                {ratingFields.map((field) => <tr key={field}><th scope="row">{field === "pa" ? "Estimated PA" : ratingLabels[field]}</th>
+                {ratingFields.map((field) => <tr key={field}><th scope="row">{field === "pa" ? "Potential Ability" : ratingLabels[field]}</th>
                   {comparisonColumns.map((player, index) => <td key={index}><RatingBadge field={field} ratings={player && scores.get(player.id)} /></td>)}
                 </tr>)}
                 {columns.filter((field) => field !== "name").map((field) => <tr key={field}>
@@ -402,7 +424,7 @@ export default function Viewer({ storageKey, initialTab }: { storageKey: string;
               </select>
               {!!comparisons.filter(Boolean).length && <button className="sv-button" onClick={() => setTab("compare")}>Compare selected ({comparisons.filter(Boolean).length})</button>}
             </div>
-            {!!visible.length && <p className="sv-muted sv-rating-key">CA and PA are out of 200. Est. marks baseline CA. PA and Growth Gap are estimates.</p>}
+            {!!visible.length && <p className="sv-muted sv-rating-key">CA and PA are out of 200. Est. marks baseline CA. PA is estimated unless marked Manual.</p>}
             {visible.length ? <div className="sv-scroll" tabIndex={0} aria-label={labels[list] + " player table"}>
               <table className="sv-table">
                 <thead><tr>{tableFields.map((field) => <th key={field} scope="col" aria-sort={sort.field === field ? sort.descending ? "descending" : "ascending" : undefined}>

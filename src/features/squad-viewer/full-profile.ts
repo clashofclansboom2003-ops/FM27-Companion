@@ -1,5 +1,5 @@
 import { clean, groups, positionText, valid } from "../player-import/model.ts";
-import { weakerFoot } from "../player-ratings/rca.ts";
+import { positionPattern, profilePositions, weakerFoot } from "../player-ratings/rca.ts";
 import { pairAttributeBlocks, parseAttributes } from "./attribute-profile.ts";
 import { personalities } from "./parser.ts";
 
@@ -23,7 +23,6 @@ const conditions = ["Peak", "Match Sharp", "Very Good", "Good", "Fair", "Tired",
 const footPattern = /Very\s+Strong|Fairly\s+Strong|Very\s+Weak|Reasonab(?:le|\.{0,3}|…)|Strong|Weak|\b(?:20|1\d|[1-9])\b/gi;
 const roleCodes = /^(?:AF|AM|AP|B2B|BBM|BPD|BW[BD]|BWM|CAR|CB|CF|CHM|CM|CWB|DM|DLP|DLF|DP|DW|EG|FB|F9|GK|HB|IF|IFB|IWB|IW|LIB|MEZ|NFB|NCB|NCD|P|PF|PM|R[A-Z]{1,2}|SEG|SK|SS|SV|T|TF|TM|TRQ|VOL|W|WB|WCB|WF|WFD|WM|WP)$/i;
 const roleName = /^(?=.{4,60}$)(?:[\p{L}][\p{L}'’ -]*\s)?(?:Full[- ]Back|Wing[- ]Back|Defender|Centre[- ]Back|Center[- ]Back|Midfielder|Forward|Striker|Winger|Playmaker|Goalkeeper|Half[- ]Back|Libero|Mezzala|Regista|Poacher|Segundo Volante|Enganche|Trequartista|Ramdeuter|Raumdeuter|Roaming Playmaker|False Nine|False 9)$/iu;
-const positionPattern = /\b(?:GK|DM|(?:D|WB|M|AM|ST)(?:\s*\/\s*(?:D|WB|M|AM|ST))*\s*\(\s*[RLC](?:[RLC, ]*[RLC])?\s*\))/gi;
 const money = /£\s*\d[\d,]*(?:\.\d+)?\s*[MK]\b/gi;
 const wage = /£\s*\d[\d,]*(?:\.\d+)?\s*[MK]?\s*p\s*\/\s*w\b/i;
 const date = /\b\d{1,2}[/.]\d{1,2}[/.]\d{4}\b/;
@@ -45,16 +44,6 @@ const nameText = (input: string) => {
     !canonical([...statuses, ...moods, ...conditions], name) &&
     !/^(?:Positions?|Info|Contract|Club|Technical|Mental|Physical|Goalkeeping|Player Profile|Season Stats|Profile)$/i.test(name) ? name : "";
 };
-
-export function profilePositions(text = "") {
-  return [...text.matchAll(positionPattern)].flatMap(([position]) => {
-    const normalized = positionText(position);
-    const split = normalized.match(/^([A-Z/]+) \(([RLC, ]+)\)$/);
-    if (!split) return [normalized];
-    return split[1].split("/").flatMap((base) =>
-      [...new Set(split[2].match(/[RLC]/g))].map((side) => `${base} (${side})`));
-  });
-}
 
 export function normalizeDetails(input: unknown): ProfileDetails {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid profile details");

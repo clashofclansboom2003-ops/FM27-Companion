@@ -1,4 +1,5 @@
-import { profilePositions, type ProfileDetails } from "./full-profile.ts";
+import { profilePositions } from "../player-ratings/rca.ts";
+import type { ProfileDetails } from "./full-profile.ts";
 import { issue, type Values } from "./parser.ts";
 
 export function profileValues(values: Values, details: ProfileDetails): Values {

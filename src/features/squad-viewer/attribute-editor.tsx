@@ -3,20 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import { attributeValue, footRatings, weakerFoot } from "../player-ratings/rca";
 import { attributeSections, normalizeProfile, parseAttributes, type AttributeProfile } from "./attribute-profile";
-import { playerRatings } from "./ratings";
+import { paOverrideIssue, playerRatings } from "./ratings";
 import { empty, issue, type Values } from "./parser";
 import { isFullProfile, matchProfile, parseFullProfile, profileFields, type ProfileDetails, type ProfileField } from "./full-profile";
 import { profileValues } from "./profile-values";
+import PAInput from "./pa-input";
 
 export type ProfileList = "squad" | "targets";
-export type ProfileTarget = { id: string; list: ProfileList; values: Values; profile?: AttributeProfile; details?: ProfileDetails };
+export type ProfileTarget = { id: string; list: ProfileList; values: Values; profile?: AttributeProfile; details?: ProfileDetails; paOverride?: number };
+export type RatingEdits = { paOverride?: number | null; potential?: string };
 const listLabels = { squad: "My Squad", targets: "Transfer Targets" };
 
 export default function AttributeEditor({ initial, players, list, onSave, onCancel }: {
   initial?: ProfileTarget;
   players: ProfileTarget[];
   list: ProfileList;
-  onSave: (profile: AttributeProfile, details: ProfileDetails | undefined, target: string, destination: ProfileList) => void;
+  onSave: (profile: AttributeProfile, details: ProfileDetails | undefined, target: string, destination: ProfileList, ratings: RatingEdits) => void;
   onCancel: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -27,17 +29,36 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
   const [full, setFull] = useState(false);
   const [target, setTarget] = useState(initial?.id ?? "");
   const [destination, setDestination] = useState(list);
+  const [paEdit, setPAEdit] = useState<string>();
+  const [potentialEdit, setPotentialEdit] = useState<string>();
   const [draft, setDraft] = useState<AttributeProfile>(initial?.profile ?? { attributes: {}, preferredFoot: "", weakFoot: "" });
   const [conflicts, setConflicts] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const matching = matchProfile(details, players);
   const player = players.find(({ id }) => id === target);
-  const values = full ? profileValues(player?.values ?? empty(), details) : player?.values ?? empty();
+  const base = full ? profileValues(player?.values ?? empty(), details) : player?.values ?? empty();
+  const values = { ...base, potential: potentialEdit ?? base.potential };
+  const paText = paEdit ?? String(player?.paOverride ?? "");
+  const reviewDetails = full ? { ...player?.details, ...details } : player?.details;
+  const reviewProfile = full && player?.profile ? {
+    attributes: { ...player.profile.attributes, ...draft.attributes },
+    preferredFoot: draft.preferredFoot || player.profile.preferredFoot,
+    weakFoot: draft.weakFoot || player.profile.weakFoot,
+  } : draft;
   const sections = attributeSections(values.position, draft);
   const selected = sections.slice(0, 3).flat().filter((name) => values.position !== "GK" || name !== "Heading");
   const validCount = selected.filter((name) => attributeValue(draft.attributes[name] ?? "")).length;
   const invalid = Object.values(draft.attributes).some((value) => value !== "" && !attributeValue(value));
-  const ratings = playerRatings(values, draft);
+  const ratings = playerRatings(values, reviewProfile, {
+    details: reviewDetails, paOverride: paText ? Number(paText) : undefined,
+  });
+  const invalidPA = paEdit !== undefined && !!paOverrideIssue(paText, ratings.ca);
+
+  function chooseTarget(id: string) {
+    setTarget(id);
+    setPAEdit(undefined);
+    setPotentialEdit(undefined);
+  }
 
   function preview() {
     if (isFullProfile(text) || !initial || full) {
@@ -50,7 +71,7 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
       setDetails(result.details);
       setDraft(result.profile);
       setConflicts(result.conflicts);
-      setTarget(candidates.length === 1 ? candidates[0].id : result.details.fullName ? (candidates.length ? "" : "new") : "");
+      chooseTarget(candidates.length === 1 ? candidates[0].id : result.details.fullName ? (candidates.length ? "" : "new") : "");
       setFull(true);
       setMessage("Review the profile and confirm where to save it.");
       return;
@@ -78,7 +99,10 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
   function save() {
     const attributes = Object.fromEntries(Object.entries(draft.attributes).filter(([, value]) => value !== ""));
     try {
-      onSave(normalizeProfile({ ...draft, attributes }), full ? details : undefined, target, destination);
+      onSave(normalizeProfile({ ...draft, attributes }), full ? details : undefined, target, destination, {
+        paOverride: paEdit === undefined ? undefined : paEdit ? Number(paEdit) : null,
+        potential: potentialEdit,
+      });
     } catch {
       setMessage("Check the highlighted fields before saving.");
     }
@@ -101,7 +125,7 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
       {full && <div className="sv-import sv:space-y-3">
         <div className="sv-attribute-foot">
           <label className="sv-picker">Save profile to
-            <select aria-label="Save profile to" value={target} onChange={(event) => setTarget(event.target.value)}>
+            <select aria-label="Save profile to" value={target} onChange={(event) => chooseTarget(event.target.value)}>
               <option value="">Choose a player</option>
               <option value="new">Save as a new player</option>
               {!!matching.length && <optgroup label={matching.length === 1 ? "Suggested match" : "Possible matches"}>
@@ -130,10 +154,21 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
       </dl>}
       <div className="sv-attribute-summary">
         <p>{validCount} of {selected.length} fields entered</p>
-        {ratings.pa !== null && <p>Estimated PA <strong>{ratings.pa}/200</strong></p>}
         {ratings.calculated
           ? <p>Calculated CA <strong>{ratings.ca}/200</strong> {ratings.assumptions.join(" ")}</p>
           : <p className="sv-muted">{values.position ? "CA stays estimated while any required rating is missing." : "Set the player’s primary position to calculate CA."}</p>}
+      </div>
+      <div className="sv-attribute-foot">
+        <label className="sv-picker">Potential stars
+          <select aria-label="Potential stars" value={values.potential ? String(Number(values.potential)) : ""}
+            onChange={(event) => setPotentialEdit(event.target.value)}>
+            <option value="">Unknown</option>
+            {Array.from({ length: 11 }, (_, index) => index / 2).map((stars) =>
+              <option key={stars} value={stars}>{stars.toFixed(1)} ★</option>)}
+          </select>
+          <small className="sv-muted">Include white half-stars in the total.</small>
+        </label>
+        <PAInput label="PA override" value={paText} changed={paEdit !== undefined} ratings={ratings} onChange={setPAEdit} />
       </div>
       {!!conflicts.length && <p className="sv-note">Multiple values found for {conflicts.join(", ")}. Check these against your screenshot.</p>}
       <div className="sv-attribute-foot">
@@ -153,7 +188,7 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
             setDraft({ ...draft, weakFoot: event.target.value });
             setConflicts(conflicts.filter((name) => !["Weak Foot", "Left Foot", "Right Foot"].includes(name)));
           }}>
-            <option value="">Unknown (assume 10/20 for CA)</option>
+            <option value="">Unknown (assume Reasonable)</option>
             {draft.weakFoot && weakerFoot(draft.weakFoot) === undefined && <option>{draft.weakFoot}</option>}
             <optgroup label="Game descriptions">{Object.keys(footRatings).map((label) => <option key={label}>{label}</option>)}</optgroup>
             <optgroup label="Exact rating">{Array.from({ length: 20 }, (_, i) => <option key={i}>{i + 1}</option>)}</optgroup>
@@ -185,8 +220,8 @@ export default function AttributeEditor({ initial, players, list, onSave, onCanc
       </div>
       <div className="sv:flex sv:flex-wrap sv:gap-2">
         <button className="sv-button sv-primary" onClick={save}
-          disabled={invalid || (!!draft.weakFoot && weakerFoot(draft.weakFoot) === undefined) || !!conflicts.length ||
-            (!full && !validCount && !draft.preferredFoot && !draft.weakFoot && !initial?.profile) ||
+          disabled={invalid || invalidPA || (!!draft.weakFoot && weakerFoot(draft.weakFoot) === undefined) || !!conflicts.length ||
+            (!full && !validCount && !draft.preferredFoot && !draft.weakFoot && !initial?.profile && paEdit === undefined && potentialEdit === undefined) ||
             !target || (target === "new" && !!issue("name", details.fullName?.trim() ?? ""))}>
           Save attributes
         </button>

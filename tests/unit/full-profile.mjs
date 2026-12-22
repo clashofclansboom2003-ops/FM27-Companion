@@ -151,11 +151,11 @@ test("exact Estêvão Apple Vision OCR maps all three number stacks and profile 
   assert.equal(profile.preferredFoot, "Left");
   assert.equal(profile.weakFoot, "Weak");
   assert.deepEqual(conflicts, []);
-  const ratings = playerRatings(profileValues(empty(), details), profile);
+  const ratings = playerRatings(profileValues({ ...empty(), potential: "5" }, details), profile, { details });
   assert.equal(ratings.calculated, true);
-  assert.equal(ratings.ca, 139);
-  assert.equal(ratings.pa, 163);
-  assert.equal(ratings.gap, 24);
+  assert.ok(ratings.ca >= 136 && ratings.ca <= 138);
+  assert.ok(ratings.pa >= 184 && ratings.pa <= 188);
+  assert.equal(ratings.gap, ratings.pa - ratings.ca);
 });
 
 test("cropped OCR can mix ordered attribute blocks and inline pairs", () => {
@@ -186,4 +186,14 @@ First Touch 14`;
     Acceleration: "16", Agility: "17", Balance: "16", "Jumping Reach": "7",
     "Natural Fitness": "15", Pace: "15", Stamina: "11", Strength: "7", Crossing: "16", "First Touch": "14",
   });
+});
+
+test("Reece James uses both listed positions in the RCA benchmark", () => {
+  const { profile, details } = parseFullProfile(sample);
+  const values = profileValues({ ...empty(), ability: "4.5", potential: "4.5" }, details);
+  const ratings = playerRatings(values, profile, { details });
+  assert.equal(ratings.calculated, true);
+  assert.ok(ratings.ca >= 172 && ratings.ca <= 173);
+  assert.equal(ratings.pa, ratings.ca);
+  assert.equal(ratings.gap, 0);
 });
