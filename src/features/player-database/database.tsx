@@ -362,7 +362,7 @@ export default function PlayerDatabase({ storageKey, initialPlayerId, initiallyE
       <span role="status">Showing <b>{visible.length}</b> of {players.length} players</span>
       <span>{selected.length} columns</span>
     </div>
-    <div className="db-tablewrap" role="region" aria-label="Player results" tabIndex={0}>
+    <div className="db-tablewrap" data-column-count={selected.length} role="region" aria-label="Player results" tabIndex={0}>
       {selected.length > 0 && <table className="db-table" aria-label="Player database">
         <thead><tr>{selected.map((key) => <th key={key} scope="col" className={isNumeric(key) ? "db-numeric" : undefined}
           aria-sort={sort.key === key ? (sort.descending ? "descending" : "ascending") : undefined}>
