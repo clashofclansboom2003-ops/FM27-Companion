@@ -3,13 +3,13 @@
 @import "tailwindcss/utilities.css" layer(utilities) prefix(sv);
 
 .sv {
-  --sv-border: #33435a;
-  --sv-soft: #18243a;
+  --sv-border: #1e2530;
+  --sv-soft: #121720;
   --sv-accent: var(--mint);
-  padding-block: 42px 60px;
+  padding-block: 28px 60px;
 }
-.sv-heading { margin-bottom: 26px; }
-.sv-heading h1 { font: 700 clamp(3rem, 8vw, 5.25rem)/1 var(--font-display), sans-serif; margin-block: 6px 10px; }
+.sv-heading { margin-bottom: 20px; }
+.sv-heading h1 { font: 800 clamp(2.6rem, 6vw, 4.4rem)/1 var(--font-display), sans-serif; margin-block: 6px 10px; letter-spacing: .04em; }
 .sv-kicker { color: var(--sv-accent); font-weight: 800; letter-spacing: .12em; font-size: .8rem; text-transform: uppercase; }
 .sv-muted { color: var(--muted); }
 .sv h2 { font-size: 1.4rem; }
@@ -20,13 +20,13 @@
   padding: 5px;
   background: var(--panel);
   border: 1px solid var(--sv-border);
-  border-radius: 12px;
+  border-radius: 2px;
   width: fit-content;
   margin-bottom: 16px;
 }
 .sv-tabs button {
   padding: 8px 14px;
-  border-radius: 7px;
+  border-radius: 2px;
   min-height: 44px;
   font-weight: 750;
   color: var(--muted);
@@ -36,7 +36,7 @@
 .sv-panel {
   border: 1px solid var(--sv-border);
   background: var(--panel);
-  border-radius: 14px;
+  border-radius: 2px;
   padding: clamp(12px, 2.5vw, 24px);
   min-width: 0;
 }
@@ -46,7 +46,7 @@
   justify-content: center;
   min-height: 44px;
   padding: 8px 13px;
-  border-radius: 8px;
+  border-radius: 2px;
   border: 1px solid var(--sv-border);
   background: var(--sv-soft);
   font-weight: 750;
@@ -59,7 +59,7 @@
   background: var(--base);
   color: inherit;
   border: 1px solid var(--sv-border);
-  border-radius: 7px;
+  border-radius: 2px;
   padding: 7px 10px;
   min-width: 0;
   min-height: 44px;
@@ -70,9 +70,9 @@
 .sv-file { position: relative; cursor: pointer; }
 .sv-file:focus-within { outline: 3px solid var(--mint); outline-offset: 3px; }
 .sv-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-.sv-import { background: var(--sv-soft); padding: 14px; border-radius: 9px; }
+.sv-import { background: var(--sv-soft); padding: 14px; border-radius: 2px; }
 .sv-import label { font-weight: 750; }
-.sv-message, .sv-note, .sv-empty { padding: 12px 14px; border-radius: 7px; background: var(--sv-soft); }
+.sv-message, .sv-note, .sv-empty { padding: 12px 14px; border-radius: 2px; background: var(--sv-soft); }
 .sv-message { margin-bottom: 14px; border-left: 3px solid var(--sv-accent); }
 .sv-error, .sv-note { border-left: 3px solid #f0ce65; color: #ffe594; }
 .sv-empty { text-align: center; color: var(--muted); padding-block: 36px; }

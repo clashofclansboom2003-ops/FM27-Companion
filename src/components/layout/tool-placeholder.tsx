@@ -21,41 +21,53 @@ export default function ToolPlaceholder({ slug }: ToolPlaceholderProps) {
     <div className="page">
       <SiteHeader showBack />
 
-      <main className="page__main" data-tone={toneFor(slug)}>
-        <section className="section-head" aria-labelledby="section-title">
-          <span className="section-head__icon">
-            <SectionIcon name={slug} />
-          </span>
-          <h1 className="section-head__title" id="section-title">
-            {section.title}
-          </h1>
-          <p className="section-head__intro">{section.intro}</p>
-          <p className="status">In planning</p>
+      <main className="page__main workspace-page" data-tone={toneFor(slug)}>
+        <section className="workspace-head" aria-labelledby="section-title">
+          <div className="workspace-head__copy">
+            <span className="workspace-kicker"><i /> WORKSPACE // {slug.toUpperCase()}</span>
+            <h1 id="section-title">{section.title}</h1>
+            <p>{section.intro}</p>
+          </div>
+          <div className="workspace-head__status">
+            <span className="workspace-status"><i /> PLANNED WORKSPACE</span>
+            <span className="workspace-code">MODULE / {String(section.planned.length).padStart(2, "0")}</span>
+          </div>
         </section>
 
-        <section className="planned" aria-labelledby="planned-title">
-          <h2 className="planned__title" id="planned-title">
-            Planned for this section
-          </h2>
-          <ul className="planned__list">
-            {section.planned.map((item) => (
-              <li className="planned__item" key={item}>
-                {item}
+        <section className="workspace-panel" aria-labelledby="planned-title">
+          <header className="workspace-panel__head">
+            <div>
+              <span className="workspace-panel__kicker">Module brief</span>
+              <h2 id="planned-title">Planned workspace</h2>
+            </div>
+            <span className="workspace-panel__count">{String(section.planned.length).padStart(2, "0")} ITEMS</span>
+          </header>
+          <ul className="workspace-plan-list">
+            {section.planned.map((item, index) => (
+              <li key={item}>
+                <span className="workspace-plan-list__index">0{index + 1}</span>
+                <span>{item}</span>
+                <span className="workspace-plan-list__state">QUEUED</span>
               </li>
             ))}
           </ul>
         </section>
 
-        <nav className="jump" aria-labelledby="jump-title">
-          <h2 className="jump__title" id="jump-title">
-            Other tools
-          </h2>
-          <ul className="jump__list">
+        <nav className="workspace-panel workspace-links" aria-labelledby="jump-title">
+          <header className="workspace-panel__head">
+            <div>
+              <span className="workspace-panel__kicker">Navigation</span>
+              <h2 id="jump-title">Other tools</h2>
+            </div>
+            <span className="workspace-panel__count">{String(others.length).padStart(2, "0")} ROUTES</span>
+          </header>
+          <ul>
             {others.map((item) => (
               <li key={item.slug}>
-                <Link className="chip" href={item.href}>
+                <Link href={item.href}>
                   <SectionIcon name={item.slug} className="chip__icon" />
-                  {item.title}
+                  <span>{item.title}</span>
+                  <span className="workspace-links__arrow">→</span>
                 </Link>
               </li>
             ))}
