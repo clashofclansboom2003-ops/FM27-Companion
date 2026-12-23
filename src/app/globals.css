@@ -595,6 +595,12 @@ h1 {
 .dashboard-hero__code, .dashboard-section-kicker { color: #7d8999; font: 800 10px/1 var(--font-body), sans-serif; letter-spacing: .16em; text-transform: uppercase; }
 .dashboard-hero h1 { margin: 16px 0 10px; font-size: clamp(36px, 4vw, 54px); letter-spacing: .035em; font-style: normal; }
 .dashboard-hero > p:last-of-type { color: #c3ccd6; font-size: 14px; max-width: 42ch; }
+.dashboard-utility-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-top: 0; background: #10141b; }
+.dashboard-utility-strip a { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; padding: 0 15px; border-right: 1px solid var(--line); color: #aeb8c4; font-size: 12px; transition: background-color .15s ease, color .15s ease; }
+.dashboard-utility-strip a:last-child { border-right: 0; }
+.dashboard-utility-strip a:hover { color: #f1f3f5; background: #151b23; }
+.dashboard-utility-strip b { color: #718092; font: 700 9px/1 var(--font-body), sans-serif; letter-spacing: .12em; }
+.dashboard-utility-strip a:hover b { color: var(--mint); }
 .dashboard-workspace { display: flex; flex-direction: column; gap: 18px; margin-top: 18px; }
 .dashboard-club, .dashboard-group { min-width: 0; background: #0e1218; border: 1px solid var(--line); border-radius: 2px; }
 .dashboard-club { min-height: 104px; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
@@ -625,7 +631,8 @@ h1 {
 .dashboard-tool__content { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .dashboard-tool__title { color: #e8edf1; font: 800 13px/18px var(--font-body), sans-serif; letter-spacing: .04em; text-transform: uppercase; }
 .dashboard-tool__summary { color: #818d9e; font-size: 12px; line-height: 17px; }
-.dashboard-tool__chevron { margin-left: auto; color: #5f6b7a; }
+.dashboard-tool__index { margin-left: auto; color: #697585; font: 700 10px/1 var(--font-body), sans-serif; letter-spacing: .1em; }
+.dashboard-tool__chevron { margin-left: 0; color: #5f6b7a; }
 .dashboard-group[data-tone="squad"] .dashboard-tool__icon { color: var(--mint); }
 .dashboard-group[data-tone="recruitment"] .dashboard-tool__icon { color: var(--blue); }
 .dashboard-club__link { --tone: var(--violet); }
@@ -813,6 +820,9 @@ h1 {
   .dashboard-main { padding: 18px 16px 28px; }
   .dashboard-hero { min-height: 224px; padding: 26px 20px; border-radius: 2px; }
   .dashboard-hero__meta { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .dashboard-utility-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-utility-strip a:nth-child(2) { border-right: 0; }
+  .dashboard-utility-strip a:nth-child(-n + 2) { border-bottom: 1px solid var(--line); }
   .dashboard-groups { grid-template-columns: 1fr; gap: 16px; }
   .dashboard-workspace { gap: 16px; margin-top: 16px; }
   .dashboard-group { padding: 18px; }

@@ -7,7 +7,7 @@ import { sectionGroups, sections } from "@/config/sections";
 
 const plannedTools = new Set<keyof typeof sections>(["development", "watchlist", "staff", "analysis", "saves"]);
 
-function ToolCard({ slug }: { slug: keyof typeof sections }) {
+function ToolCard({ slug, index }: { slug: keyof typeof sections; index: number }) {
   const section = sections[slug];
 
   return (
@@ -21,6 +21,7 @@ function ToolCard({ slug }: { slug: keyof typeof sections }) {
           <span className="dashboard-tool__summary">{section.summary}</span>
           {plannedTools.has(slug) && <span className="dashboard-badge">In planning</span>}
         </span>
+        <span className="dashboard-tool__index">0{index + 1}</span>
         <ChevronRight className="dashboard-tool__chevron" />
       </Link>
     </li>
@@ -49,6 +50,13 @@ export default function HomePage() {
             <Link className="fm-player-button" href="/database">Open player database</Link>
           </div>
         </section>
+
+        <nav className="dashboard-utility-strip" aria-label="Workspace shortcuts">
+          <Link href="/squad/viewer"><span>Squad board</span><b>LIVE</b></Link>
+          <Link href="/import"><span>Import queue</span><b>OPEN</b></Link>
+          <Link href="/database"><span>Player index</span><b>DB</b></Link>
+          <Link href="/squad/viewer?tab=targets"><span>Transfer board</span><b>TARGETS</b></Link>
+        </nav>
 
         <div className="dashboard-workspace">
           <section
@@ -95,8 +103,8 @@ export default function HomePage() {
                   <span className="dashboard-badge">{group.slugs.length} tools</span>
                 </header>
                 <ul className="dashboard-tool-list">
-                  {group.slugs.map((slug) => (
-                    <ToolCard key={slug} slug={slug} />
+                  {group.slugs.map((slug, toolIndex) => (
+                    <ToolCard key={slug} slug={slug} index={toolIndex} />
                   ))}
                 </ul>
               </section>
