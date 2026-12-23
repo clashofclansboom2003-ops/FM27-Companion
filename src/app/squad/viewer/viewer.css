@@ -206,8 +206,16 @@
 .sv-list-panel .sv-table th:last-child, .sv-list-panel .sv-table td:last-child { width: 6%; }
 .sv-list-panel .sv-name { display: block; overflow: hidden; color: #edf2f5; font: 800 13px/1.2 var(--font-body), sans-serif; text-overflow: ellipsis; white-space: nowrap; }
 .sv-list-panel .sv-player-actions { min-width: 0; }
-.sv-list-panel .fm-player-actions { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 4px; }
-.sv-list-panel .sv-attribute-action { min-height: 18px; color: #8290a0; font-size: 10px; line-height: 1; }
+.sv-list-panel .fm-player-actions,
+.sv-list-panel .sv-player-actions > .sv-attribute-action { opacity: 0; max-height: 0; overflow: hidden; pointer-events: none; }
+.sv-list-panel .sv-player-actions:hover .fm-player-actions,
+.sv-list-panel .sv-player-actions:focus-within .fm-player-actions,
+.sv-list-panel .sv-table tbody tr:hover .fm-player-actions,
+.sv-list-panel .sv-player-actions:hover > .sv-attribute-action,
+.sv-list-panel .sv-player-actions:focus-within > .sv-attribute-action,
+.sv-list-panel .sv-table tbody tr:hover .sv-player-actions > .sv-attribute-action { opacity: 1; max-height: 32px; pointer-events: auto; }
+.sv-list-panel .fm-player-actions { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 3px; }
+.sv-list-panel .sv-attribute-action { min-height: 15px; color: #8290a0; font-size: 10px; line-height: 1; }
 .sv-list-panel .sv-attribute-action:hover { color: var(--mint); }
 .sv-list-panel .sv-rating { min-width: 34px; padding: 3px 5px; border: 1px solid #1e2530; border-radius: 2px; background: #111720; font: 700 11px/1 var(--font-body), sans-serif; }
 .sv-list-panel .sv-rating-ca { color: #8be8c3; }
@@ -218,6 +226,9 @@
 .sv-list-panel .sv-quality-mid { color: #f3bd70; background: #33291b; border-color: #6c512a; }
 .sv-list-panel .sv-quality-high { color: #74e2b0; background: #16352b; border-color: #24634b; }
 .sv-list-panel .sv-wage small { display: block; color: #758496; font-size: 9px; }
+.sv-list-panel .sv-table th:nth-child(8), .sv-list-panel .sv-table td:nth-child(8),
+.sv-list-panel .sv-table th:nth-child(9), .sv-list-panel .sv-table td:nth-child(9) { overflow: visible; white-space: nowrap; }
+.sv-list-panel .fm-star-strip { display: inline-flex; max-width: 100%; overflow: visible; color: #738099; font-size: 16px; letter-spacing: -.08em; line-height: 1; white-space: nowrap; }
 .sv-list-panel .sv-compare { min-height: 28px; width: 28px; padding: 0; border-radius: 2px; font-size: 13px; }
 .sv-comparison { table-layout: fixed; width: 100%; min-width: 0; }
 .sv-comparison th, .sv-comparison td { padding: 7px 9px; }
