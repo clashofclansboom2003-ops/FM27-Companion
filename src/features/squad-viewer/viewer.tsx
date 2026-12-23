@@ -13,7 +13,7 @@ import { readStars, withStars } from "./stars";
 import { StarPicker, StarStrip } from "./star-picker";
 import { applyProfileDraft } from "./profile-edit";
 import PositionRatings from "./position-ratings";
-import { playerRatings, ratingDisplay, ratingFields, ratingLabels, type PlayerRatings, type RatingField } from "./ratings";
+import { playerRatings, qualityForRating, ratingDisplay, ratingFields, ratingLabels, type PlayerRatings, type RatingField } from "./ratings";
 
 import { clean } from "@/features/player-import/model";
 import { PlayerRemovalDialog, usePlayerRemoval } from "./player-removal";
@@ -54,7 +54,7 @@ function duplicateRows(rows: Draft[], saved: Player[]) {
 
 function RatingBadge({ field, ratings }: { field: RatingField; ratings?: PlayerRatings }) {
   return <span className={`sv-rating sv-rating-${field}`}>
-    {ratingDisplay(ratings, field)}
+    <b className={qualityForRating(ratings, field) ? `sv-quality-${qualityForRating(ratings, field)}` : undefined}>{ratingDisplay(ratings, field)}</b>
     {field !== "gap" && ratings?.estimated && ratings[field] != null && <small>Estimate</small>}
   </span>;
 }

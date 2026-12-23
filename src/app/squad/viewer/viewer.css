@@ -206,11 +206,17 @@
 .sv-list-panel .sv-table th:last-child, .sv-list-panel .sv-table td:last-child { width: 6%; }
 .sv-list-panel .sv-name { display: block; overflow: hidden; color: #edf2f5; font: 800 13px/1.2 var(--font-body), sans-serif; text-overflow: ellipsis; white-space: nowrap; }
 .sv-list-panel .sv-player-actions { min-width: 0; }
-.sv-list-panel .fm-player-actions { display: none; }
+.sv-list-panel .fm-player-actions { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 4px; }
+.sv-list-panel .sv-attribute-action { min-height: 18px; color: #8290a0; font-size: 10px; line-height: 1; }
+.sv-list-panel .sv-attribute-action:hover { color: var(--mint); }
 .sv-list-panel .sv-rating { min-width: 34px; padding: 3px 5px; border: 1px solid #1e2530; border-radius: 2px; background: #111720; font: 700 11px/1 var(--font-body), sans-serif; }
 .sv-list-panel .sv-rating-ca { color: #8be8c3; }
 .sv-list-panel .sv-rating-pa { color: #c9b9f5; }
 .sv-list-panel .sv-rating-gap { color: #e7c77f; }
+.sv-list-panel .sv-rating b { display: inline-block; min-width: 28px; padding: 3px 5px; border: 1px solid #1e2530; border-radius: 2px; text-align: center; font-variant-numeric: tabular-nums; }
+.sv-list-panel .sv-quality-low { color: #ff9690; background: #351d24; border-color: #6b3038; }
+.sv-list-panel .sv-quality-mid { color: #f3bd70; background: #33291b; border-color: #6c512a; }
+.sv-list-panel .sv-quality-high { color: #74e2b0; background: #16352b; border-color: #24634b; }
 .sv-list-panel .sv-wage small { display: block; color: #758496; font-size: 9px; }
 .sv-list-panel .sv-compare { min-height: 28px; width: 28px; padding: 0; border-radius: 2px; font-size: 13px; }
 .sv-comparison { table-layout: fixed; width: 100%; min-width: 0; }

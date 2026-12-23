@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import PlayerAttributesGrid, { attributeTier } from "@/components/player-attributes-grid";
 import { groups } from "@/features/player-import/model";
-import { playerRatings, ratingDisplay, type RatingField } from "@/features/squad-viewer/ratings";
+import { playerRatings, qualityForRating, ratingDisplay, type RatingField } from "@/features/squad-viewer/ratings";
 import { decodePlayers, saveRatingSnapshot, type ProfileTarget as Player } from "@/features/squad-viewer/player-storage";
 import { transferValuePounds } from "@/features/squad-viewer/transfer-value";
 import { wageAmount } from "@/features/squad-viewer/parser";
@@ -239,7 +239,8 @@ export default function PlayerDatabase({ storageKey, initialPlayerId, initiallyE
     }
     if (isRating(key)) {
       const field = key;
-      return <span className="db-rating"><b className={`db-pill db-${key}`}>{ratingDisplay(ratings, field)}</b>
+      const quality = qualityForRating(ratings, field);
+      return <span className="db-rating"><b className={`db-pill db-${key}${quality ? ` db-quality-${quality}` : ""}`}>{ratingDisplay(ratings, field)}</b>
         {field !== "gap" && ratings?.estimated && ratings[field] != null && <small>Estimate</small>}
       </span>;
     }

@@ -65,3 +65,25 @@ export function ratingDisplay(ratings: PlayerRatings | undefined, field: RatingF
   if (field === "pa") return ratings.ca == null ? "—" : ratingRange(ratings.byPosition[0]?.paLow, ratings.byPosition[0]?.paHigh);
   return ratings.gap == null ? "—" : `+${ratings.gap}`;
 }
+
+export type RatingQuality = "low" | "mid" | "high";
+
+/** Shared FM-style quality banding for compact CA/PA displays. */
+export function ratingQuality(score: number | null | undefined): RatingQuality | undefined {
+  if (score == null || Number.isNaN(score)) return undefined;
+  if (score < 60) return "low";
+  if (score < 75) return "mid";
+  return "high";
+}
+
+export function qualityForRating(ratings: PlayerRatings | undefined, field: RatingField): RatingQuality | undefined {
+  if (!ratings) return undefined;
+  if (field === "ca") return ratingQuality(ratings.ca);
+  if (field === "pa") {
+    const primary = ratings.byPosition[0];
+    const low = primary?.paLow;
+    const high = primary?.paHigh ?? low;
+    return ratingQuality(low == null ? undefined : ((low + (high ?? low)) / 2));
+  }
+  return undefined;
+}
