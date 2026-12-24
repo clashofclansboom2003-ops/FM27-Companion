@@ -33,6 +33,7 @@
 - Preserve working functionality and established design conventions.
 - Avoid unrelated refactoring, unnecessary dependencies and duplicated code.
 - Complete the requested task rather than stopping at a proposed solution.
+- Before committing, review your own diff for bugs, leftover debug code and unrelated changes.
 
 ## Skill Selection
 Load skills from `.agents/skills/` only when the task needs them, and scale their depth to the task's complexity.
@@ -89,6 +90,7 @@ A task is complete only when:
 Keep the final response concise and include:
 - What was completed.
 - Relevant verification results.
+- After visible changes, what to tap on the iPad to check them.
 - Skills used, if any.
 - Remaining issues or limitations.
 - Commit ID, when applicable.
