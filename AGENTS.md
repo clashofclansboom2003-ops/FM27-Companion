@@ -52,6 +52,11 @@ A task is complete only when:
 - No user data, authentication or database behaviour was changed without approval.
 - The commit uses the verified git identity.
 
+## Learning Loop
+- If the same mistake happens twice, stop and state the root cause.
+- Propose one concise rule to prevent it in `AGENTS.md`.
+- Add the rule only after the user approves.
+
 ## Testing and Quality
 - Tests live in `tests/` (unit, integration and fixtures). There are no end-to-end tests yet.
 - The test setup is incomplete: `package.json` has no test script, and some test dependencies are missing. Do not run or edit tests unless the user asks.
