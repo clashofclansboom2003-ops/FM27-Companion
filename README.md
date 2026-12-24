@@ -45,7 +45,7 @@ The app uses the existing `src/app` structure. Feature-specific code will live i
 - `src/server/` — server-side services, repositories and jobs.
 - `src/types/`, `src/config/`, `src/hooks/` — shared types, configuration and hooks.
 - `database/` — schema, migrations and seed data.
-- `tests/` — unit, integration and end-to-end tests.
+- `tests/` — unit and integration tests. End-to-end tests are planned.
 
 ## Development
 
@@ -64,6 +64,18 @@ For a production build:
 npm run build
 npm run start
 ```
+
+## Testing
+
+The test setup is not yet complete, and these steps are not verified on every Node version.
+
+Unit tests use Node’s built-in test runner and import TypeScript files directly. This needs a newer Node version than the one listed above; the project environment uses Node 24.
+
+```bash
+node --test tests/unit/*.mjs
+```
+
+Integration tests need additional setup, including a database test package that is not yet listed in `package.json`, and input files for the accuracy test. These steps are not documented yet.
 
 ## Login
 
