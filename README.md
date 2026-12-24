@@ -49,7 +49,7 @@ The app uses the existing `src/app` structure. Feature-specific code will live i
 
 ## Development
 
-Node.js 20.9 or later is required.
+Node.js 20.9 or later is required to run the app. The tests need a newer version (see Testing below).
 
 ```bash
 npm install
