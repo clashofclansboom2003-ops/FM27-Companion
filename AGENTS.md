@@ -44,6 +44,14 @@ Load skills from `.agents/skills/` only when the task needs them, and scale thei
 - Run `npm run build` before finishing any code change. It also checks TypeScript types.
 - Use `npm run dev` only for manual checks in the browser.
 
+## Definition of Done
+A task is complete only when:
+- The requested change is implemented.
+- `npm run build` passes, or the failure is reported.
+- Relevant tests were run, or it is stated that they were not.
+- No user data, authentication or database behaviour was changed without approval.
+- The commit uses the verified git identity.
+
 ## Testing and Quality
 - Tests live in `tests/` (unit, integration and fixtures). There are no end-to-end tests yet.
 - The test setup is incomplete: `package.json` has no test script, and some test dependencies are missing. Do not run or edit tests unless the user asks.
