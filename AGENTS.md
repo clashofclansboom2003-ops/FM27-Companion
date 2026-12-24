@@ -39,6 +39,11 @@ Load skills from `.agents/skills/` only when the task needs them, and scale thei
 - Avoid unnecessary subagents, worktrees, full-repository audits and repeated reviews.
 - Do not sacrifice correctness, security or essential verification to save usage.
 
+## Verification Commands
+- Install dependencies with `npm install` only when `package.json` changes.
+- Run `npm run build` before finishing any code change. It also checks TypeScript types.
+- Use `npm run dev` only for manual checks in the browser.
+
 ## Testing and Quality
 - Run relevant existing checks and tests.
 - Do not assume or install a testing framework without explicit approval.
