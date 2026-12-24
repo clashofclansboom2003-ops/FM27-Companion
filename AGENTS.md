@@ -45,9 +45,11 @@ Load skills from `.agents/skills/` only when the task needs them, and scale thei
 - Use `npm run dev` only for manual checks in the browser.
 
 ## Testing and Quality
-- Tests live in `tests/` (unit, integration, end-to-end, fixtures).
-- `package.json` has no test script. Before running tests, check the README or docs for the command. If none exists, ask before running or editing tests.
-- Do not assume or install a testing framework without explicit approval.
+- Tests live in `tests/` (unit, integration and fixtures). There are no end-to-end tests yet.
+- The test setup is incomplete: `package.json` has no test script, and some test dependencies are missing. Do not run or edit tests unless the user asks.
+- Unit tests use Node's built-in runner: `node --test tests/unit/*.mjs`. Use this only when asked, and report any failure honestly.
+- Integration tests need extra files and setup that are not documented. Do not run them without approval.
+- Do not install testing packages or frameworks without explicit approval.
 - Never claim tests passed unless actually run. Report verification limits honestly.
 
 ## GitHub and Deployment
