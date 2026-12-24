@@ -6,6 +6,19 @@
 - Preserve authentication, data isolation and historical player snapshots.
 - Never overwrite existing user data without explicit approval.
 
+## Repository Map
+- `src/app/`: Routes and pages (Next.js App Router).
+- `src/features/`: Feature logic, one folder per feature.
+- `src/lib/`: Shared code for authentication, calculations, database, image processing, utilities and validation.
+- `src/server/`: Server-side jobs, repositories and services.
+- `database/`: Migrations, schema and seed data. Changes here need approval first.
+- `docs/`: Requirements, architecture, database, design and development notes. FM27 game facts are in `docs/fm27-touch-reference.md`.
+- `tests/`: Unit tests, integration tests and fixtures.
+- `public/`: Static images, icons and fonts.
+- `output/`: Generated PDF guides. Don't edit by hand.
+- `.agents/skills/`: Skills Codex can load.
+- `.codex/`: Codex configuration. Don't edit unless asked.
+
 ## Working With the User
 - The user is a beginner developer working exclusively from an iPad.
 - Communicate in clear, concise, non-technical English.
