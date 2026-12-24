@@ -67,15 +67,15 @@ npm run start
 
 ## Testing
 
-The test setup is not yet complete, and these steps are not verified on every Node version.
-
-Unit tests use Node’s built-in test runner and import TypeScript files directly. This needs a newer Node version than the one listed above; the project environment uses Node 24.
+Unit tests use Node’s built-in test runner and import TypeScript files directly. They need **Node.js 22.18 or later**. Run them from the repository root:
 
 ```bash
 node --test tests/unit/*.mjs
 ```
 
-Integration tests need additional setup, including a database test package that is not yet listed in `package.json`, and input files for the accuracy test. These steps are not documented yet.
+No extra packages or flags are needed. You may see module type warnings in the output; they don’t stop the tests from passing.
+
+Integration tests are not yet documented. They need a database test package that isn’t listed in `package.json`, plus input files for the accuracy test. Don’t run them until that setup is documented.
 
 ## Login
 
