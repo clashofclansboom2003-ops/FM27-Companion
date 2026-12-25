@@ -34,7 +34,7 @@ function fold(s: string) {
 async function load(source: Source) {
   const rows = await read<Row[]>(source);
   return rows.map(([name, club, pos, age, ca, pa, aliases, unique, local], id) => ({
-    source, id, name, club, pos, age, ca, pa,
+    source, id, name, club, pos, age, ca, pa, databaseId: unique,
     terms: fold([name, aliases, club, unique, local].join(" ")),
   })).sort((a,b) => b.ca - a.ca || b.pa - a.pa);
 }

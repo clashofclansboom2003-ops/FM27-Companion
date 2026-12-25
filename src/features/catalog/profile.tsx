@@ -41,7 +41,7 @@ export async function PlayerProfile({ source, id, back }: { source: Source; id: 
     {returnLink}
     <header className="dashboard-hero dossier">
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <Portrait key={source + id} source={source} id={id} name={name}/>
+        <Portrait key={source + id} source={source} id={id} databaseId={p.unique_id} name={name}/>
         <div style={{ minWidth: 0 }}>
           <p className="eyebrow">{sources[source].label} / {sources[source].date}</p>
           <h1>{name}</h1>
