@@ -27,7 +27,6 @@ async function Catalog({ params }: { params: Params }) {
   return <>
     <form action="/" key={link(page)}>
       <div className="dashboard-hero scout-banner">
-        <p className="eyebrow">FM27 Space / Scouting</p>
         <h1>Player database</h1>
         <div className="scout-box">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
@@ -70,6 +69,6 @@ async function Catalog({ params }: { params: Params }) {
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<Params> }) {
-  return <div className="page"><SiteHeader activeAppTab="search"/>
+  return <div className="page catalog-page"><SiteHeader activeAppTab="search"/>
     <main className="page__main scout"><Catalog params={await searchParams}/></main><SiteFooter/></div>;
 }

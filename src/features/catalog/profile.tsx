@@ -57,10 +57,10 @@ export async function PlayerProfile({ source, id, back }: { source: Source; id: 
       <Rating key={k} label={k.slice(12)} value={p[k]}/>)}</div>
     <h2>Attributes <small>/ 20</small></h2>
     <div className="scout-grid">
-      {Object.entries(groups).map(([title, keys]) => <section key={title}>
+      {Object.entries(groups).map(([title, keys]) => <section key={title} data-group={title}>
         <h3>{title}</h3>{keys.split(" ").map(k => <Rating key={k} label={k} value={p["attributes_"+k]}/>)}
       </section>)}
-      <section><h3>Positions</h3>{positions.map(k => <Rating key={k} label={k} value={p["positions_"+k.toLowerCase()]}/>)}</section>
+      <section className="positions"><h3>Positions</h3>{positions.map(k => <Rating key={k} label={k} value={p["positions_"+k.toLowerCase()]}/>)}</section>
     </div>
     <h2>Player details</h2>
     <dl className="scout-details">{Object.entries(info).filter(([,v]) => v).map(([k,v]) =>
