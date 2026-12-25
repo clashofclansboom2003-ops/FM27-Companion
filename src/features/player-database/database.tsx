@@ -248,8 +248,8 @@ export default function PlayerDatabase({ storageKey, initialPlayerId, initiallyE
   return <section className="db-page">
     <header className="db-head">
       <div>
-        <p className="db-breadcrumb">CLUB DASHBOARD <span>/</span> <b>PLAYER DATABASE</b></p>
-        <h1>PLAYER DATABASE</h1>
+        <p className="db-breadcrumb">FM27 SPACE <span>/</span> <b>MY IMPORTS</b></p>
+        <h1>MY IMPORTS</h1>
       </div>
       <div className="db-actions">
         <Link className="db-button" href="/import">Import players</Link>

@@ -1,119 +1,75 @@
 import Link from "next/link";
 import SiteHeader from "@/components/layout/site-header";
 import SiteFooter from "@/components/layout/site-footer";
-import ChevronRight from "@/components/ui/chevron-right";
-import SectionIcon from "@/components/ui/section-icon";
-import { sectionGroups, sections } from "@/config/sections";
+import { search, positions, sources } from "@/features/catalog/search";
+import { PlayerProfile, Initials, Ability } from "@/features/catalog/profile";
+import "./catalog.css";
 
-const plannedTools = new Set<keyof typeof sections>(["development", "watchlist", "staff", "analysis", "saves"]);
+type Params = Record<string, string | string[] | undefined>;
 
-function ToolCard({ slug, index }: { slug: keyof typeof sections; index: number }) {
-  const section = sections[slug];
+async function Catalog({ params }: { params: Params }) {
+  const value = (key: string) => typeof params[key] === "string" ? params[key] : "";
+  const q = value("q").trim().slice(0,100);
+  const source = params.source === "legacy" || params.source === "all" ? params.source : "fm27";
+  const sort = params.sort === "pa" || params.sort === "age" ? params.sort : "ca";
+  const position = positions.includes(value("position")) ? value("position") : "";
+  const requested = Math.floor(Number(value("page"))) || 1;
+  const link = (page: number, player = "") => {
+    const query = new URLSearchParams({ q, source, sort, position, page: String(page) });
+    if (player) query.set("player", player);
+    return "/?" + query;
+  };
+  const match = /^(fm27|legacy)-(\d+)$/.exec(value("player"));
+  if (match) return <PlayerProfile source={match[1] === "legacy" ? "legacy" : "fm27"}
+    id={Number(match[2])} back={link(requested)}/>;
 
-  return (
-    <li className="dashboard-tool-list__item">
-      <Link className="dashboard-tool" href={section.href}>
-        <span className="dashboard-tool__icon">
-          <SectionIcon name={slug} />
-        </span>
-        <span className="dashboard-tool__content">
-          <span className="dashboard-tool__title">{section.title}</span>
-          <span className="dashboard-tool__summary">{section.summary}</span>
-          {plannedTools.has(slug) && <span className="dashboard-badge">In planning</span>}
-        </span>
-        <span className="dashboard-tool__index">0{index + 1}</span>
-        <ChevronRight className="dashboard-tool__chevron" />
-      </Link>
-    </li>
-  );
+  const { rows, total, page, pages } = await search(source, q, position, sort, requested);
+  return <>
+    <form action="/" key={link(page)}>
+      <div className="dashboard-hero scout-banner">
+        <p className="eyebrow">FM27 Space / Scouting</p>
+        <h1>Player database</h1>
+        <div className="scout-box">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input name="q" type="search" aria-label="Player name, club or ID" placeholder="Player name, club or ID" defaultValue={q} maxLength={100}/>
+          <button>Search</button>
+        </div>
+      </div>
+      <div className="scout-tools">
+        <label>Database<select name="source" defaultValue={source}>
+          <option value="fm27">FM27 · Europe</option><option value="legacy">Legacy · FM23</option><option value="all">Both databases</option>
+        </select></label>
+        <label>Natural position<select name="position" defaultValue={position}>
+          <option value="">All positions</option>{positions.map(p => <option key={p}>{p}</option>)}
+        </select></label>
+        <label>Sort by<select name="sort" defaultValue={sort}>
+          <option value="ca">Highest CA</option><option value="pa">Highest PA</option><option value="age">Youngest</option>
+        </select></label>
+        <button>Apply</button><Link href="/">Reset</Link>
+      </div>
+    </form>
+    <div className="scout-summary"><strong>{total.toLocaleString("en-GB")} {total === 1 ? "record" : "records"}</strong>
+      <span>{source === "all" ? "Players can appear in both saves" : sources[source].date} · CA and PA unverified</span>
+    </div>
+    {rows.length ? <section className="scout-table" aria-label="Player results">
+      <div className="scout-row scout-label"><span>Player</span><span className="club">Club</span><span>Pos</span><span className="age">Age</span><span>CA</span><span>PA</span><span/></div>
+      {rows.map(r => <Link prefetch={false} className="scout-row" key={r.source+r.id} href={link(page, r.source+"-"+r.id)}>
+        <div className="identity"><Initials name={r.name}/><div><strong>{r.name}</strong>
+          {source === "all" && <small>{sources[r.source].label}</small>}
+          <small className="compact">{r.club || "Club unknown"} · {r.age || "—"}</small></div></div>
+        <span className="club">{r.club || "—"}</span><span>{r.pos.replaceAll(";", " / ") || "—"}</span>
+        <span className="age">{r.age || "—"}</span><Ability value={r.ca}/><Ability value={r.pa} potential/><span aria-hidden>›</span>
+      </Link>)}
+    </section> : <div className="scout-empty">No players found. Try a shorter name or choose both databases.</div>}
+    {pages > 1 && <nav className="scout-pages" aria-label="Results pages">
+      {page > 1 && <Link href={link(page-1)}>← Previous</Link>}
+      <span>Page {page} of {pages}</span>
+      {page < pages && <Link href={link(page+1)}>Next →</Link>}
+    </nav>}
+  </>;
 }
 
-export default function HomePage() {
-  const [clubGroup, ...toolGroups] = sectionGroups;
-  const saveSlug = clubGroup.slugs[0];
-  const saveSection = sections[saveSlug];
-
-  return (
-    <div className="page">
-      <SiteHeader />
-
-      <main className="page__main dashboard-main">
-        <section className="hero dashboard-hero" aria-labelledby="home-title">
-          <div className="dashboard-hero__meta">
-            <span className="eyebrow">Manager companion</span>
-            <span className="dashboard-hero__code">WORKSPACE / 01</span>
-          </div>
-          <h1 id="home-title">Club dashboard</h1>
-          <p>Import players, manage your squad and compare transfer targets.</p>
-          <div className="fm-player-actions">
-            <Link className="fm-player-button" href="/import">Import players</Link>
-            <Link className="fm-player-button" href="/database">Open player database</Link>
-          </div>
-        </section>
-
-        <nav className="dashboard-utility-strip" aria-label="Workspace shortcuts">
-          <Link href="/squad/viewer"><span>Squad board</span><b>LIVE</b></Link>
-          <Link href="/import"><span>Import queue</span><b>OPEN</b></Link>
-          <Link href="/database"><span>Player index</span><b>DB</b></Link>
-          <Link href="/squad/viewer?tab=targets"><span>Transfer board</span><b>TARGETS</b></Link>
-        </nav>
-
-        <div className="dashboard-workspace">
-          <section
-            className="dashboard-club"
-            data-tone="club"
-            aria-labelledby="group-club"
-          >
-            <div className="dashboard-club__intro">
-              <span className="dashboard-section-kicker">Club operations</span>
-              <div className="dashboard-club__heading">
-                <h2 id="group-club">{clubGroup.title}</h2>
-                <span className="dashboard-badge dashboard-badge--violet">
-                  In planning
-                </span>
-              </div>
-              <p>{clubGroup.blurb}</p>
-            </div>
-            <Link className="dashboard-club__link" href={saveSection.href}>
-              <span className="dashboard-tool__icon">
-                <SectionIcon name={saveSlug} />
-              </span>
-              <span className="dashboard-tool__content">
-                <span className="dashboard-tool__title">{saveSection.title}</span>
-                <span className="dashboard-tool__summary">{saveSection.summary}</span>
-              </span>
-              <ChevronRight className="dashboard-tool__chevron" />
-            </Link>
-          </section>
-
-          <div className="dashboard-groups">
-            {toolGroups.map((group, groupIndex) => (
-              <section
-                className="dashboard-group"
-                data-tone={group.id}
-                key={group.id}
-                aria-labelledby={`group-${group.id}`}
-              >
-                <header className="dashboard-group__header">
-                  <div>
-                    <span className="dashboard-section-kicker">0{groupIndex + 2} / workspace</span>
-                    <h2 id={`group-${group.id}`}>{group.title}</h2>
-                    <p>{group.blurb}</p>
-                  </div>
-                  <span className="dashboard-badge">{group.slugs.length} tools</span>
-                </header>
-                <ul className="dashboard-tool-list">
-                  {group.slugs.map((slug, toolIndex) => (
-                    <ToolCard key={slug} slug={slug} index={toolIndex} />
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
-        </div>
-      </main>
-
-      <SiteFooter />
-    </div>
-  );
+export default async function Home({ searchParams }: { searchParams: Promise<Params> }) {
+  return <div className="page"><SiteHeader activeAppTab="search"/>
+    <main className="page__main scout"><Catalog params={await searchParams}/></main><SiteFooter/></div>;
 }

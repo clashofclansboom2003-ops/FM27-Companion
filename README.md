@@ -1,8 +1,14 @@
 # FM27 Space Companion
 
-A mobile-first companion website for managing a Football Manager 2027 Touch save.
+A searchable Football Manager player database for iPad and desktop.
 
-## Current status
+## Player search
+
+The home page searches the 174,032 records from the June 2027 European career by default. Select Legacy FM23 for the other 434,412 records or Both databases to search across saves. Each result opens a profile from one snapshot. Ratings are save-specific and CA/PA are unverified. Names and IDs can overlap across sources.
+
+Run `python3 scripts/catalog.py` from the repository root to regenerate the committed compressed search and profile files from `research/player-exports`. Keep the export row order stable for profile links. The server loads the selected search index and reads profiles in blocks of 1,000. Search returns 30 results per page.
+
+## My imports
 
 The Player Workspace has a Squad Viewer, Transfer Targets, Player Database and a dedicated Import page. Player records are saved in the signed-in account’s browser storage.
 
@@ -22,17 +28,6 @@ Paste iPad Shortcut text from a full FM27 Touch profile to import attributes and
 - **Vercel** for hosting and continuous deployment
 
 The app uses the existing `src/app` structure. Feature-specific code will live in `src/features`, reusable interface elements in `src/components`, and shared server-side and utility code in their respective folders.
-
-## Planned areas
-
-- **My Squad:** player records, profiles and squad overview.
-- **Player Development:** dated attribute snapshots and development history.
-- **Player Recruitment:** searchable targets, shortlist and recruitment filters.
-- **Player Comparison:** side-by-side player comparisons.
-- **Scouting Watchlist:** players tracked across clubs and seasons.
-- **Staff Recruitment:** staff records, role suitability and candidate comparisons.
-- **Squad Analysis:** positional depth and squad quality.
-- **Save Management:** keep multiple saves separated within one application database.
 
 ## Project structure
 

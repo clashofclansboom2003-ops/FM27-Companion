@@ -16,8 +16,8 @@ const display = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "FM27 Space Companion",
-  description: "A companion for your Football Manager 2027 Touch save.",
+  title: "Player Database | FM27 Space",
+  description: "Search Football Manager player profiles, abilities and hidden attributes.",
 };
 
 export const viewport: Viewport = {

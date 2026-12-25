@@ -1,11 +1,11 @@
 import Link from "next/link";
 
 type SiteHeaderProps = {
-  /** Show an "All tools" link back to the home screen (used on section pages). */
+  /** Show an "Player search" link back to the home screen (used on section pages). */
   showBack?: boolean;
   /** Show the Sign out button. Turned off on the sign-in page itself. */
   showSignOut?: boolean;
-  activeAppTab?: "squad" | "targets" | "database" | "import";
+  activeAppTab?: "search" | "squad" | "targets" | "database" | "import";
 };
 
 export default function SiteHeader({
@@ -37,10 +37,8 @@ export default function SiteHeader({
       </Link>
 
       {showSignOut && <nav className="app-nav" aria-label="Player tools">
-        <Link href="/squad/viewer" aria-current={activeAppTab === "squad" ? "page" : undefined}>Squad Viewer</Link>
-        <Link href="/squad/viewer?tab=targets" aria-current={activeAppTab === "targets" ? "page" : undefined}>Transfer Targets</Link>
-        <Link href="/database" aria-current={activeAppTab === "database" ? "page" : undefined}>Player Database</Link>
-        <Link href="/import" aria-current={activeAppTab === "import" ? "page" : undefined}>Import</Link>
+        <Link href="/" aria-current={activeAppTab === "search" ? "page" : undefined}>Player search</Link>
+        <Link href="/database" aria-current={activeAppTab === "database" ? "page" : undefined}>My imports</Link>
       </nav>}
 
       <div className="header-actions">
@@ -60,10 +58,10 @@ export default function SiteHeader({
             >
               <path d="m14.5 5.5-6.5 6.5 6.5 6.5" />
             </svg>
-            All tools
+            Player search
           </Link>
         ) : (
-          <span className="header-note">Football Manager 2027 Touch</span>
+          <span className="header-note">Football Manager 2027</span>
         )}
 
         {showSignOut ? (

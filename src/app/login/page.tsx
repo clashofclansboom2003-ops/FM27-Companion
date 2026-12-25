@@ -21,11 +21,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
       <main className="page__main">
         <section className="welcome">
-          <p className="eyebrow">Manager companion</p>
+          <p className="eyebrow">Player database</p>
           <h1>
-            Your save.
+            Find a player.
             <br />
-            <em>Your strategy.</em>
+            <em>See every rating.</em>
           </h1>
         </section>
         <LoginForm
