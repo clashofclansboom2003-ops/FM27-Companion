@@ -1,5 +1,7 @@
+import { Suspense } from "react";
+import Portrait from "./portrait";
 import Link from "next/link";
-import { profile, sources, positions, type Source } from "./search";
+import { profile, sources, positions, type Details, type Source } from "./search";
 
 const groups = {
   Technical: "corners crossing dribbling finishing first_touch free_kick_taking heading long_shots long_throws marking passing penalty_taking tackling technique",
@@ -25,6 +27,38 @@ function Rating({ label, value }: { label: string; value: string }) {
     <b className={n >= 16 ? "high" : n >= 12 ? "mid" : ""}>{valid ? value : "—"}</b></div>;
 }
 
+const birthday = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+
+async function PlayerPhoto({ player, name }: { player: Details; name: string }) {
+  const id = player.unique_id;
+  if (!/^[1-9]\d*$/.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(player.birth_date)) return null;
+  const date = new Date(player.birth_date);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== player.birth_date) return null;
+
+  // A save-local ID can refer to someone else. Require the FM27 edition,
+  // matching birth date and an explicit portrait for this database ID.
+  const src = `https://www.geniescout.com/scope/${id}.png`;
+  try {
+    const response = await fetch(`https://www.fmscout.com/player/${id}/player.html`, {
+      next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!response.ok) return null;
+    const html = await response.text();
+    const title = html.match(/<title>([^<]+)<\/title>/i)?.[1];
+    const dob = html.match(/itemprop=["']birthDate["'][^>]*>\s*([^<]+)/i)?.[1];
+    const normalize = (v: string) => v.trim().replace(/[-\s]+/g, " ").replace(/^0/, "").replace("Sept", "Sep");
+    if (!title?.includes(" - FM27 - Football Manager 2027") || !dob ||
+        normalize(dob) !== normalize(birthday.format(date)) || !html.includes(`src="${src}"`)) return null;
+    return <Portrait src={src} name={name}/>;
+  } catch {
+    // The photo provider is optional. Never block the rest of the profile.
+    return null;
+  }
+}
+
 export async function PlayerProfile({ source, id, back }: { source: Source; id: number; back: string }) {
   const p = await profile(source, id);
   const returnLink = <Link className="scout-back" href={back}>← Back to results</Link>;
@@ -44,9 +78,15 @@ export async function PlayerProfile({ source, id, back }: { source: Source; id: 
   return <>
     {returnLink}
     <header className="dashboard-hero dossier">
-      <div><p className="eyebrow">{sources[source].label} / {sources[source].date}</p>
-        <h1>{name}</h1>
-        <p>{p.club_name || "Club unknown"} · {p.natural_positions.replaceAll(";", " / ")} · Age {p.age || "—"}</p>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <Suspense key={source + id} fallback={null}>
+          <PlayerPhoto player={p} name={name}/>
+        </Suspense>
+        <div style={{ minWidth: 0 }}>
+          <p className="eyebrow">{sources[source].label} / {sources[source].date}</p>
+          <h1>{name}</h1>
+          <p>{p.club_name || "Club unknown"} · {p.natural_positions.replaceAll(";", " / ")} · Age {p.age || "—"}</p>
+        </div>
       </div>
       <div className="ability-pair"><div>Current / 200<Ability value={+p.ability_current}/></div>
         <div>Potential / 200<Ability value={+p.ability_potential} potential/></div></div>
