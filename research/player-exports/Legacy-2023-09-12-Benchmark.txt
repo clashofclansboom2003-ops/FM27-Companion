@@ -1,0 +1,25 @@
+Legacy performance benchmark 3. FM27 build 27.0.0+2493426, database 23.0.0+0, 12 September 2023.
+Older career imported into FM27. Do not treat these ratings as FM27 starting data. The reader warns this build is unverified.
+https://community.sports-interactive.com/forums/topic/612961-fm27-performance-benchmarking-thread/
+
+All rows from fmsave 0.25.0 players --all, UTF-8 CSV. https://github.com/rhiever/fmsave
+The reader reports partial FM27 support and labels CA/PA unconfirmed. Counts check presence and range only. Values reflect this career and can differ between saves. uid is only for joins within this save. unique_id may be missing or recycled. Do not merge by name alone. Personality columns are component ratings. No personality label inferred.
+{
+  "rows": 434412,
+  "unique_id": 434412,
+  "name": 434411,
+  "club_name": 396726,
+  "age": 434411,
+  "ability_current": 434412,
+  "ability_potential": 434412,
+  "contract_wage": 403033,
+  "natural_positions": 434412,
+  "CA and PA both 1-200": 434207,
+  "all 52 attributes 1-20": 434412,
+  "all 8 personality fields 1-20": 434411,
+  "transfer_value": 167855,
+  "columns": 225,
+  "distinct save IDs": 434412,
+  "distinct nonempty game IDs": 434412,
+  "distinct club IDs": 32472
+}

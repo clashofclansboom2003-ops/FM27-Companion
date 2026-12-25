@@ -1,0 +1,26 @@
+FM27 27.0.0+2486695, database 27.0.0+0, 25 June 2027
+Dafuge 1, European leagues, career in progress. Includes any generated players in the source. Neither opening-day nor worldwide coverage.
+https://community.sports-interactive.com/forums/topic/612774-dafuge-challenge-fm-27-edition/
+https://www.mediafire.com/file/dsufo905e7odxs1/Dafuge_1.fm/file
+
+All rows from fmsave 0.25.0 players --all, UTF-8 CSV. https://github.com/rhiever/fmsave
+The reader reports partial FM27 support and labels CA/PA unconfirmed. Counts check presence and range only. Values reflect this career and can differ between saves. uid is only for joins within this save. unique_id may be missing or recycled. Do not merge by name alone. Personality columns are component ratings. No personality label inferred.
+{
+  "rows": 174032,
+  "unique_id": 174022,
+  "name": 174014,
+  "club_name": 163308,
+  "age": 174014,
+  "ability_current": 174032,
+  "ability_potential": 174032,
+  "contract_wage": 164315,
+  "natural_positions": 174032,
+  "CA and PA both 1-200": 174031,
+  "all 52 attributes 1-20": 174032,
+  "all 8 personality fields 1-20": 174014,
+  "transfer_value": 93971,
+  "columns": 225,
+  "distinct save IDs": 174032,
+  "distinct nonempty game IDs": 174022,
+  "distinct club IDs": 12148
+}
