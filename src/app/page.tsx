@@ -2,7 +2,8 @@ import Link from "next/link";
 import SiteHeader from "@/components/layout/site-header";
 import SiteFooter from "@/components/layout/site-footer";
 import { search, positions, sources } from "@/features/catalog/search";
-import { PlayerProfile, Initials, Ability } from "@/features/catalog/profile";
+import Portrait from "@/features/catalog/portrait";
+import { PlayerProfile, Ability } from "@/features/catalog/profile";
 import "./catalog.css";
 
 type Params = Record<string, string | string[] | undefined>;
@@ -53,7 +54,7 @@ async function Catalog({ params }: { params: Params }) {
     {rows.length ? <section className="scout-table" aria-label="Player results">
       <div className="scout-row scout-label"><span>Player</span><span className="club">Club</span><span>Pos</span><span className="age">Age</span><span>CA</span><span>PA</span><span/></div>
       {rows.map(r => <Link prefetch={false} className="scout-row" key={r.source+r.id} href={link(page, r.source+"-"+r.id)}>
-        <div className="identity"><Initials name={r.name}/><div><strong>{r.name}</strong>
+        <div className="identity"><Portrait source={r.source} id={r.id} name={r.name} compact/><div><strong>{r.name}</strong>
           {source === "all" && <small>{sources[r.source].label}</small>}
           <small className="compact">{r.club || "Club unknown"} · {r.age || "—"}</small></div></div>
         <span className="club">{r.club || "—"}</span><span>{r.pos.replaceAll(";", " / ") || "—"}</span>

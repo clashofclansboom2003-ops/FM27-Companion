@@ -102,7 +102,7 @@
   .positions .rating { flex-direction:row; }
   .scout .rating { padding:3px 5px; gap:2px; }
   .scout-row { grid-template-columns:minmax(0,1fr) 62px 34px 34px; }
-  .initials, .scout-row > span:last-child { display:none; }
+  .scout-row > span:last-child { display:none; }
   .ability-pair > div { display:flex; align-items:center; gap:5px; }
   .ability-pair b { margin:0; font-size:16px; }
 }
