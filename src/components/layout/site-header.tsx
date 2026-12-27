@@ -1,3 +1,4 @@
+import NavigationRail from "./navigation-rail";
 import Link from "next/link";
 
 type SiteHeaderProps = {
@@ -13,8 +14,8 @@ export default function SiteHeader({
   showSignOut = true,
   activeAppTab,
 }: SiteHeaderProps) {
-  return (
-    <header className="site-header">
+  const content = (
+    <>
       <Link className="brand" href="/" aria-label="FM27 Space home">
         <svg
           width="35"
@@ -23,13 +24,13 @@ export default function SiteHeader({
           fill="none"
           aria-hidden="true"
         >
-          <path fill="#9879ff" d="M1 2h34v15q0 13-17 22Q1 30 1 17Z" />
+          <path fill="#3B66F5" d="M1 2h34v15q0 13-17 22Q1 30 1 17Z" />
           <path fill="#101429" d="M5 6h26v11q0 11-13 17Q5 28 5 17Z" />
           <path
             fill="white"
             d="M9 10h18l-2 4H15l-1 3h9l-2 4h-8l-2 5-3-4 3-8H9Z"
           />
-          <path fill="#54edb1" d="M18 23h6l-6 7-2-2Z" />
+          <path fill="#86A8FF" d="M18 23h6l-6 7-2-2Z" />
         </svg>
         <span className="brand__name">
           FM27 <b>Space</b>
@@ -37,13 +38,17 @@ export default function SiteHeader({
       </Link>
 
       {showSignOut && <nav className="app-nav" aria-label="Player tools">
-        <Link href="/" aria-current={activeAppTab === "search" ? "page" : undefined}>Player search</Link>
-        <Link href="/database" aria-current={activeAppTab === "database" ? "page" : undefined}>My imports</Link>
+        <Link href="/" title="Player search" aria-current={activeAppTab === "search" ? "page" : undefined}>
+          <svg viewBox="0 0 24 24" aria-hidden><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          Player search</Link>
+        <Link href="/database" title="My imports" aria-current={activeAppTab === "database" ? "page" : undefined}>
+          <svg viewBox="0 0 24 24" aria-hidden><path d="M14 3H5v18h14V8l-5-5v5h5M12 18v-7m-3 3 3-3 3 3"/></svg>
+          My imports</Link>
       </nav>}
 
       <div className="header-actions">
         {showBack ? (
-          <Link className="header-link" href="/">
+          <Link title="Player search" className="header-link" href="/">
             <svg
               viewBox="0 0 24 24"
               width="18"
@@ -66,7 +71,7 @@ export default function SiteHeader({
 
         {showSignOut ? (
           <form action="/auth/signout" method="post">
-            <button className="signout" type="submit" aria-label="Sign out">
+            <button className="signout" type="submit" title="Sign out" aria-label="Sign out">
               {/* A door with an arrow leaving it */}
               <svg
                 viewBox="0 0 24 24"
@@ -89,6 +94,8 @@ export default function SiteHeader({
           </form>
         ) : null}
       </div>
-    </header>
+    </>
   );
+  return showSignOut ? <NavigationRail>{content}</NavigationRail>
+    : <header className="site-header">{content}</header>;
 }

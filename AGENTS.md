@@ -20,6 +20,8 @@
 - `.codex/`: Codex configuration. Don't edit unless asked.
 
 ## Working With the User
+
+- Prefer compact, professional layouts with restrained corners, small controls and fine dividers. Avoid oversized headings, excessive padding and unnecessary boxes.
 - The user is a beginner developer working exclusively from an iPad.
 - Communicate in clear, concise, non-technical English.
 - Explain unavoidable technical terminology briefly.
@@ -28,6 +30,12 @@
 - Inspect the repository before asking questions that its contents can answer.
 - Make reasonable decisions independently for low-risk details.
 - Request approval before destructive, irreversible or significant architectural changes.
+
+## Keep every session current
+
+- Before starting each task, check the working tree, fetch origin/main and compare it with HEAD. Start from the latest main when safe, using a fast-forward for a clean, behind checkout. Preserve local changes and divergent commits. Report any sync blocker and never claim a stale checkout is current.
+- Re-read the current AGENTS.md and docs/development-notes/latest.md after syncing. Check the actual code and Git history against the handoff.
+- For each task that changes the project, update docs/development-notes/latest.md with a concise handoff covering changes, verification and outstanding work. Keep secrets and personal data out. Before pushing, fetch again and reconcile any intervening changes safely. Verify the remote commit after pushing and report deployment status separately.
 
 ## Development Workflow
 - Preserve working functionality and established design conventions.

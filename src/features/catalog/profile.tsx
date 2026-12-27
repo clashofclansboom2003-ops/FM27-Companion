@@ -18,7 +18,7 @@ function Rating({ label, value }: { label: string; value: string }) {
   const n = Number(value);
   const valid = n >= 1 && n <= 20;
   return <div className="rating"><span>{label.replaceAll("_"," ")}</span>
-    <b className={n >= 16 ? "high" : n >= 12 ? "mid" : ""}>{valid ? value : "—"}</b></div>;
+    <b className={!valid ? "" : n >= 16 ? "high" : n >= 11 ? "mid" : n >= 6 ? "average" : "low"}>{valid ? value : "—"}</b></div>;
 }
 
 export async function PlayerProfile({ source, id, back }: { source: Source; id: number; back: string }) {
@@ -39,22 +39,26 @@ export async function PlayerProfile({ source, id, back }: { source: Source; id: 
   };
   return <>
     {returnLink}
-    <header className="dashboard-hero dossier">
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <Portrait key={source + id} source={source} id={id} databaseId={p.unique_id} name={name}/>
-        <div style={{ minWidth: 0 }}>
-          <p className="eyebrow">{sources[source].label} / {sources[source].date}</p>
-          <h1>{name}</h1>
-          <p>{p.club_name || "Club unknown"} · {p.natural_positions.replaceAll(";", " / ")} · Age {p.age || "—"}</p>
+    <div className="profile-top">
+      <header className="dossier">
+        <div className="bio">
+          <Portrait key={source + id} source={source} id={id} databaseId={p.unique_id} name={name}/>
+          <div style={{ minWidth: 0 }}>
+            <p className="eyebrow">{sources[source].label} / {sources[source].date}</p>
+            <h1>{name}</h1>
+            <p>{p.club_name || "Club unknown"} · {p.natural_positions.replaceAll(";", " / ")} · Age {p.age || "—"}</p>
+          </div>
         </div>
-      </div>
-      <div className="ability-pair"><div>Current / 200<Ability value={+p.ability_current}/></div>
-        <div>Potential / 200<Ability value={+p.ability_potential} potential/></div></div>
-    </header>
+        <div className="ability-pair"><div>Current / 200<Ability value={+p.ability_current}/></div>
+          <div>Potential / 200<Ability value={+p.ability_potential} potential/></div></div>
+      </header>
+      <section className="traits">
+        <h2>Hidden personality <small>/ 20</small></h2>
+        <div className="personality">{Object.keys(p).filter(k => k.startsWith("personality_")).map(k =>
+          <Rating key={k} label={k.slice(12)} value={p[k]}/>)}</div>
+      </section>
+    </div>
     <p className="scout-note">{source === "legacy" ? "Historical FM23 ratings from an older save." : "Ratings from a career in progress, including generated players."} CA and PA are unverified. A dash means unavailable.</p>
-    <h2>Hidden personality <small>/ 20</small></h2>
-    <div className="personality">{Object.keys(p).filter(k => k.startsWith("personality_")).map(k =>
-      <Rating key={k} label={k.slice(12)} value={p[k]}/>)}</div>
     <h2>Attributes <small>/ 20</small></h2>
     <div className="scout-grid">
       {Object.entries(groups).map(([title, keys]) => <section key={title} data-group={title}>
@@ -64,6 +68,10 @@ export async function PlayerProfile({ source, id, back }: { source: Source; id: 
     </div>
     <h2>Player details</h2>
     <dl className="scout-details">{Object.entries(info).filter(([,v]) => v).map(([k,v]) =>
-      <div key={k}><dt>{k}</dt><dd>{v.replaceAll("_"," ")}</dd></div>)}</dl>
+      <div key={k}><dt><svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7" aria-hidden>
+        <path d={k === "Wage" ? "M3 5h18v14H3z M21 10h-6v4h6" :
+          /Born|Joined|starts|ends/.test(k) ? "M3 5h18v16H3z M3 10h18M8 2v6m8-6v6" :
+          "M3 4h18v16H3z M7 9h10M7 14h6"}/>
+      </svg>{k}</dt><dd>{v.replaceAll("_"," ")}</dd></div>)}</dl>
   </>;
 }

@@ -244,11 +244,18 @@ export default function PlayerDatabase({ storageKey, initialPlayerId, initiallyE
         {field !== "gap" && ratings?.estimated && ratings[field] != null && <small>Estimate</small>}
       </span>;
     }
-    const raw=fromProfile(p,key) || "—";if(key.startsWith("attr:")&&raw!=="—")return <b className={`db-attr tier-${attributeTier(raw)}`}>{raw}</b>;if(key==="name")return <button className="db-player" onClick={()=>openProfile(p)}><strong>{raw}</strong><small>{fromProfile(p,"club")} <i className={`db-status ${p.list}`}>{fromProfile(p,"status")}</i></small></button>;if(key==="status")return <i className={`db-status ${p.list}`}>{raw}</i>;return raw}
+    const raw=fromProfile(p,key) || "—";if(key.startsWith("attr:")&&raw!=="—")return <b className={`db-attr tier-${attributeTier(raw)}`}>{raw}</b>;if(key==="name")return <button className="db-player" onClick={()=>openProfile(p)}><strong>{raw}</strong><small>{fromProfile(p,"club")} <i className={`db-status ${p.list}`}>{fromProfile(p,"status")}</i></small></button>;if(key==="status")return <i className={`db-status ${p.list}`}>{raw}</i>;if(key==="position"||key==="personality")return <span className="db-pill">{raw}</span>;return raw}
   return <section className="db-page">
+    <div className="db-utility">
+      <p className="db-breadcrumb">FM27 Space <span>/</span> <b>My imports</b></p>
+      <label className="db-search">
+        <Icon name="search" />
+        <input type="search" aria-label="Quick search" placeholder="Player, club or nation" value={query}
+          onChange={(event) => setQuery(event.target.value)} />
+      </label>
+    </div>
     <header className="db-head">
       <div>
-        <p className="db-breadcrumb">FM27 SPACE <span>/</span> <b>MY IMPORTS</b></p>
         <h1>MY IMPORTS</h1>
       </div>
       <div className="db-actions">
@@ -274,11 +281,6 @@ export default function PlayerDatabase({ storageKey, initialPlayerId, initiallyE
     </div>}
     {ready && profileId && !activeProfile && <p role="status">This player is unavailable in your saved players.</p>}
     <div className="db-toolbar">
-      <label className="db-search">
-        <Icon name="search" />
-        <input type="search" aria-label="Quick search" placeholder="Player, club or nation" value={query}
-          onChange={(event) => setQuery(event.target.value)} />
-      </label>
       <nav className="db-pools" aria-label="Database scope filters">
         {scopes.map((scope) => <button type="button" key={scope} aria-pressed={pool === scope}
           onClick={() => setPool(scope)}>{scope}<small>{scope === scopes[0] ? players.length : scope === scopes[1] ? players.filter((player) => player.list !== "squad").length : scope === scopes[2] ? players.filter((player) => player.list === "squad").length : players.filter(hasFullAttributes).length}</small></button>)}

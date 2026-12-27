@@ -269,3 +269,48 @@ th[aria-sort] .db-sort { color: var(--db-accent); }
   .db-toolbar > .db-reset { margin-left: 0; }
   .db-pools { gap: 16px; }
 }
+
+.db-workspace {
+  --db-base: var(--base);
+  --db-panel: var(--panel);
+  --db-hover: #1a202e;
+  --db-input: var(--inner);
+  --db-muted: var(--muted);
+  --db-line: var(--line);
+  --db-accent: var(--label);
+  --db-active: #2f54eb29;
+}
+.db-toolbar { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+.db-pools { gap: 4px; border: 0; flex-wrap: wrap; }
+.db-pools button { padding: 5px 8px; min-height: 32px; border: 0; }
+.db-pools button[aria-pressed=true] small { color: white; }
+.db-toolbar .db-search, .db-table th { background: var(--inner); }
+.db-table td { background: var(--panel); border-color: #ffffff0f; }
+.db-table tbody tr:hover td { background: var(--db-hover); }
+.db-table .db-rating b,.db-table .db-status,.db-table .db-pill { border-radius: 4px; }
+.db-table span.db-pill { padding: 3px 6px; background: var(--inner); }
+.db-profile .db-profilestats { gap: 0; background: var(--inner); }
+.db-profile .db-profilestats > div { background: none; border: 0; border-right: 1px solid var(--line); }
+.page.db-workspace .page__main { padding-top: 0; }
+.db-utility { display: flex; align-items: center; gap: 12px; justify-content: space-between; min-height: 53px; border-bottom: 1px solid var(--line); }
+.db-utility .db-search { width: min(390px,55%); background: var(--inner); border-radius: 4px; }
+.db-breadcrumb,.db-tablebar,.db-pools button small { font: 450 12px/1.4 Inter,system-ui,sans-serif; text-transform: none; letter-spacing: normal; margin: 0; }
+.db-breadcrumb b { color: #f3f4f6; font-weight: 550; }
+.db-head { margin: 16px 0; align-items: center; }
+.db-toolbar { border: 0; border-radius: 0; border-bottom: 1px solid var(--line); padding: 0 0 10px; background: none; }
+.db-tablebar { padding: 12px 0 7px; }
+.db-pools button,.db-page .db-sort,.db-page .db-table th,.db-table td.db-numeric,.db-page .db-player strong {
+  font: 500 13px/1.35 Inter,system-ui,sans-serif;
+  letter-spacing: normal; font-variant-numeric: tabular-nums; text-transform: none;
+}
+.db-page .db-sort { font-size: 12px; color: #bec7d6; }
+.db-tablewrap[data-column-count] { overflow-x: auto; }
+.db-tablewrap[data-column-count] table.db-table { table-layout: auto; }
+.db-table .db-player { min-width: 124px; }
+@media (max-width:1024px) { .db-utility { padding-left: 38px; } }
+@media (max-width:620px) {
+  .db-breadcrumb { display: none; }
+  .db-utility .db-search { width: 100%; }
+  .db-pools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .db-pools button { justify-content: space-between; font-size: 12px; }
+}

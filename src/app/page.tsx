@@ -27,12 +27,18 @@ async function Catalog({ params }: { params: Params }) {
   const { rows, total, page, pages } = await search(source, q, position, sort, requested);
   return <>
     <form action="/" key={link(page)}>
-      <div className="dashboard-hero scout-banner">
-        <h1>Player database</h1>
+      <div className="scout-banner">
+        <span>Player search <i>/</i> <strong>Player database</strong></span>
         <div className="scout-box">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
           <input name="q" type="search" aria-label="Player name, club or ID" placeholder="Player name, club or ID" defaultValue={q} maxLength={100}/>
           <button>Search</button>
+        </div>
+      </div>
+      <div className="index-heading">
+        <h1>Player database</h1>
+        <div className="scout-summary"><strong>{total.toLocaleString("en-GB")} {total === 1 ? "record" : "records"}</strong>
+          <span>{source === "all" ? "Players can appear in both saves" : sources[source].date} · CA and PA unverified</span>
         </div>
       </div>
       <div className="scout-tools">
@@ -48,9 +54,6 @@ async function Catalog({ params }: { params: Params }) {
         <button>Apply</button><Link href="/">Reset</Link>
       </div>
     </form>
-    <div className="scout-summary"><strong>{total.toLocaleString("en-GB")} {total === 1 ? "record" : "records"}</strong>
-      <span>{source === "all" ? "Players can appear in both saves" : sources[source].date} · CA and PA unverified</span>
-    </div>
     {rows.length ? <section className="scout-table" aria-label="Player results">
       <div className="scout-row scout-label"><span>Player</span><span className="club">Club</span><span>Pos</span><span className="age">Age</span><span>CA</span><span>PA</span><span/></div>
       {rows.map(r => <Link prefetch={false} className="scout-row" key={r.source+r.id} href={link(page, r.source+"-"+r.id)}>

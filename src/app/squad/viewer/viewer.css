@@ -327,3 +327,22 @@
   .sv-list-panel > :nth-child(3) { padding-inline: 16px; }
   .sv-table :is(th, td) { padding-inline: 10px; }
 }
+
+.sv { --sv-border: var(--line); --sv-soft: var(--inner); --sv-accent: var(--label); min-width: 0; }
+.sv .sv-hero { border-radius: 6px; min-height: 118px; padding: 18px; }
+.sv-tabs,.sv-button,.sv-empty { border-radius: 4px; background: var(--inner); }
+.sv-table tbody tr:hover td,.sv-table tbody tr:nth-child(even):hover td { background: #1a202e; }
+.sv-table td { border-color: #ffffff0f; }
+.sv-rating-ca,.sv-rating-pa { border-radius: 4px; }
+.sv-rating-pa { color: var(--label); background: #2f54eb29; }
+.sv-kicker { color: var(--label); }
+.sv-kicker span,.sv-import-modes button.active .sv-mode-title i { background: var(--hover); }
+.sv-import-modes button.active { background: #131d38; border-color: var(--royal); }
+.sv-import-modes button.active em { color: #c3d1ff; background: #243d86; }
+.sv-import-modes button { border-radius: 5px; }
+.sv-import-modes button em { position: static; justify-self: start; }
+.sv-table th,.sv-table th button { text-transform: none; font-weight: 500; letter-spacing: normal; }
+@media (min-width:950px) {
+  .sv-import-page { grid-template-columns: 235px minmax(0,1fr); align-items: start; }
+  .sv-import-modes { grid-template-columns: 1fr; }
+}
