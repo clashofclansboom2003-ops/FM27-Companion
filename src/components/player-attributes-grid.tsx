@@ -42,9 +42,9 @@ export default function PlayerAttributesGrid({
                 <dt>{name}</dt>
                 <dd>
                   {onAttributeChange ? <input aria-label={name} aria-invalid={invalid} inputMode="numeric" maxLength={2}
-                    className={`player-attribute-value tier-${tier}`} value={value}
+                    data-score={value} className={`player-attribute-value tier-${tier}`} value={value}
                     onChange={(event) => onAttributeChange(name, event.target.value.trim())} /> :
-                    <span className={`player-attribute-value tier-${tier}`}>{value || "—"}</span>}
+                    <span data-score={value} className={`player-attribute-value tier-${tier}`}>{value || "—"}</span>}
                 </dd>
               </div>;
             })}

@@ -244,7 +244,7 @@ export default function PlayerDatabase({ storageKey, initialPlayerId, initiallyE
         {field !== "gap" && ratings?.estimated && ratings[field] != null && <small>Estimate</small>}
       </span>;
     }
-    const raw=fromProfile(p,key) || "—";if(key.startsWith("attr:")&&raw!=="—")return <b className={`db-attr tier-${attributeTier(raw)}`}>{raw}</b>;if(key==="name")return <button className="db-player" onClick={()=>openProfile(p)}><strong>{raw}</strong><small>{fromProfile(p,"club")} <i className={`db-status ${p.list}`}>{fromProfile(p,"status")}</i></small></button>;if(key==="status")return <i className={`db-status ${p.list}`}>{raw}</i>;if(key==="position"||key==="personality")return <span className="db-pill">{raw}</span>;return raw}
+    const raw=fromProfile(p,key) || "—";if(key.startsWith("attr:")&&raw!=="—")return <b data-score={raw} className={`db-attr tier-${attributeTier(raw)}`}>{raw}</b>;if(key==="name")return <button className="db-player" onClick={()=>openProfile(p)}><strong>{raw}</strong><small>{fromProfile(p,"club")} <i className={`db-status ${p.list}`}>{fromProfile(p,"status")}</i></small></button>;if(key==="status")return <i className={`db-status ${p.list}`}>{raw}</i>;if(key==="position"||key==="personality")return <span className="db-pill">{raw}</span>;return raw}
   return <section className="db-page">
     <div className="db-utility">
       <p className="db-breadcrumb">FM27 Space <span>/</span> <b>My imports</b></p>

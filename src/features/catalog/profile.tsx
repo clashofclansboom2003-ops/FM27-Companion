@@ -1,4 +1,8 @@
-import Portrait from "./portrait";
+import Portrait, { type ProfilePhoto } from "./portrait";
+import cutouts from "./profile-photos.json";
+
+// Only use a club image when the edition, row, database ID and name all agree.
+const photos: Record<string, ProfilePhoto & { databaseId: string; name: string }> = cutouts;
 import Link from "next/link";
 import { profile, sources, positions, type Source } from "./search";
 
@@ -18,7 +22,7 @@ function Rating({ label, value }: { label: string; value: string }) {
   const n = Number(value);
   const valid = n >= 1 && n <= 20;
   return <div className="rating"><span>{label.replaceAll("_"," ")}</span>
-    <b className={!valid ? "" : n >= 16 ? "high" : n >= 11 ? "mid" : n >= 6 ? "average" : "low"}>{valid ? value : "—"}</b></div>;
+    <b data-score={valid ? n : undefined} className={!valid ? "" : n >= 16 ? "high" : n >= 11 ? "mid" : n >= 6 ? "average" : "low"}>{valid ? value : "—"}</b></div>;
 }
 
 export async function PlayerProfile({ source, id, back }: { source: Source; id: number; back: string }) {
@@ -26,6 +30,8 @@ export async function PlayerProfile({ source, id, back }: { source: Source; id: 
   const returnLink = <Link className="scout-back" href={back}>← Back to results</Link>;
   if (!p) return <>{returnLink}<p>Player unavailable.</p></>;
   const name = p.name || p.full_name || "Player " + p.uid;
+  const candidate = source === "fm27" ? photos[id] : undefined;
+  const photo = candidate?.databaseId === p.unique_id && candidate?.name === name ? candidate : undefined;
   const info = {
     "Full name": p.legal_name || p.full_name, Born: p.birth_date, Height: p.height_cm && p.height_cm+" cm",
     "Nation ID": p.nation_id, "Other nation IDs": p.second_nation_ids, "Player ID": p.unique_id,
@@ -42,7 +48,7 @@ export async function PlayerProfile({ source, id, back }: { source: Source; id: 
     <div className="profile-top">
       <header className="dossier">
         <div className="bio">
-          <Portrait key={source + id} source={source} id={id} databaseId={p.unique_id} name={name}/>
+          <Portrait key={source + id} source={source} id={id} databaseId={p.unique_id} name={name} photo={photo}/>
           <div style={{ minWidth: 0 }}>
             <p className="eyebrow">{sources[source].label} / {sources[source].date}</p>
             <h1>{name}</h1>

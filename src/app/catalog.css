@@ -189,3 +189,25 @@ a.scout-row > span:nth-child(3) { background: var(--inner); color: #c6cfdf; font
   .scout-grid .rating { font-size: 11px; padding: 4px; gap: 2px; min-height: 30px; overflow-wrap: anywhere; }
   .scout-grid .rating b { min-width: 20px; font-size: 11px; padding: 1px 2px; }
 }
+
+/* The player's shoulders sit behind the translucent ability strip. */
+.bio:has(.profile-photo) { position: relative; align-items: flex-start; padding-top: 30px; }
+.bio:has(.profile-photo) > div { max-width: 62%; }
+.profile-photo {
+  position: absolute; right: 2%; bottom: -16px; height: calc(100% + 6px);
+  aspect-ratio: 1; max-width: 40%; overflow: hidden; pointer-events: none;
+  mask-image: linear-gradient(black 88%,transparent);
+}
+.bio .profile-photo img { position: absolute; left: 50%; max-width: none; height: auto; }
+.ability-pair { position: relative; border-radius: 0; }
+.scout-grid section, .scout-table, .scout-tools { border-radius: 0; }
+.scout-grid section { border: 0; }
+.scout-grid h3 { background: transparent; padding-block: 11px; }
+.scout-grid .rating { border-color: #ffffff0a; }
+.scout-grid .positions { background: transparent; border-block: 1px solid var(--line); }
+.scout-grid .positions h3 { border: 0; padding-bottom: 3px; }
+.scout-grid .positions .rating { padding-top: 2px; }
+@media (max-width:740px) {
+  .bio:has(.profile-photo) { padding-top: 16px; }
+  .profile-photo { width: 36%; height: auto; bottom: -8px; }
+}

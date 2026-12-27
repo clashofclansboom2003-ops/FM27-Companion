@@ -8,10 +8,25 @@ import conflicts from "./portrait-collisions.json";
 const photos: Record<string, string> = bundled;
 const conflictingIds = new Set(conflicts);
 
-export default function Portrait({ source, id, databaseId, name, compact = false }: {
-  source: Source; id: number; databaseId: string; name: string; compact?: boolean;
+export type ProfilePhoto = {
+  url: string;
+  width: number;
+  top: number;
+  center: number;
+};
+
+export default function Portrait({ source, id, databaseId, name, compact = false, photo }: {
+  source: Source; id: number; databaseId: string; name: string; compact?: boolean; photo?: ProfilePhoto;
 }) {
   const [failed, setFailed] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  if (photo && !compact && !photoFailed) {
+    return <span className="profile-photo" aria-hidden>
+      <img src={photo.url} referrerPolicy="no-referrer" alt="" decoding="async"
+        style={{ width: photo.width + "%", top: photo.top + "%", transform: `translateX(-${photo.center}%)` }}
+        onError={() => setPhotoFailed(true)} />
+    </span>;
+  }
   const file = photos[source + "-" + id];
   const size = compact ? 27 : 56;
   if (failed) {
