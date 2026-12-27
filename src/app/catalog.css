@@ -199,7 +199,7 @@ a.scout-row > span:nth-child(3) { background: var(--inner); color: #c6cfdf; font
   mask-image: linear-gradient(black 88%,transparent);
 }
 .bio .profile-photo img { position: absolute; left: 50%; max-width: none; height: auto; }
-.profile-photo--face img { width: 100%; height: 100% !important; object-fit: contain; object-position: center bottom; }
+.bio .profile-photo--face img { top: 4%; transform: translateX(-50%); width: 82%; height: 82%; object-fit: contain; object-position: center; }
 .profile-photo--placeholder { color: #8ca8ef; opacity: .25; }
 .profile-photo--placeholder svg { position: absolute; width: auto; height: 96%; bottom: 0; left: 50%; transform: translateX(-50%); }
 .ability-pair { position: relative; border-radius: 0; }

@@ -1,8 +1,10 @@
 # Latest project handoff
 
-The visual update is based on main at 24cd25e. Stitch project 16197792819122689979 contains the current Player Search mockup and the profile direction approved by the user: a stadium panel with the name at upper left, transparent upper-body image at right, CA/PA strip along the bottom, and separate hidden-personality area beside it. The latest Stitch profile edit (screen `af8e48ac1a1345e2affd95e7121d990d`) still rendered a broken image and added unsupported sample details, so do not copy those generated values or artwork into the live app.
+Checkpoint 1: center fallback PNGs inside the existing right-hand image slot to prevent clipping. Publish verified image batches separately.
 
-On player profiles, Technical, Mental and Physical remain three uninterrupted columns in game order on desktop and stack in that order on mobile. Attribute values are plain colored numbers: 1–4 red, 5–9 grey, 10–14 orange and 15–20 green. Only 20 gets an empty emerald outline. The compact navigation rail collapses to icons. Inter is bundled in src/app so it loads on the sign-in page.
+The visual update is based on main at 2926d7f. Stitch project 16197792819122689979 contains the current Player Search mockup and the profile direction approved by the user: a stadium panel with the name at upper left, transparent upper-body image at right, CA/PA strip along the bottom, and separate hidden-personality area beside it. The latest Stitch profile edit (screen `af8e48ac1a1345e2affd95e7121d990d`) still rendered a broken image and added unsupported sample details, so do not copy those generated values or artwork into the live app.
+
+On player profiles, Technical, Mental and Physical remain three uninterrupted columns in game order on desktop and mobile. Attribute values are plain colored numbers: 1–4 red, 5–9 grey, 10–14 orange and 15–20 green. Only 20 gets an empty emerald outline. The compact navigation rail collapses to icons. Inter is bundled in src/app so it loads on the sign-in page.
 
 The Technical, Mental and Physical attribute cards have varied clipped corners restored. The hero, other panels, and navigation were left unchanged in this follow-up.
 
