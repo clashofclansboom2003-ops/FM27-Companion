@@ -30,7 +30,7 @@ export async function PlayerProfile({ source, id, back }: { source: Source; id: 
   const returnLink = <Link className="scout-back" href={back}>← Back to results</Link>;
   if (!p) return <>{returnLink}<p>Player unavailable.</p></>;
   const name = p.name || p.full_name || "Player " + p.uid;
-  const candidate = source === "fm27" ? photos[id] : undefined;
+  const candidate = photos[source === "fm27" ? id : "legacy-" + id];
   const photo = candidate?.databaseId === p.unique_id && candidate?.name === name ? candidate : undefined;
   const info = {
     "Full name": p.legal_name || p.full_name, Born: p.birth_date, Height: p.height_cm && p.height_cm+" cm",

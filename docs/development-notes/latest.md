@@ -1,6 +1,6 @@
 # Latest project handoff
 
-Checkpoint 1: center fallback PNGs inside the existing right-hand image slot to prevent clipping. Publish verified image batches separately.
+Final checkpoint after 0ede323: centered profile faces and added 1,365 Premier League profile mappings (640 FM27, 725 legacy) using official FPL and archived 2024–26 FPL rosters, matching names and birth dates. 1,679 total profile mappings for 969 distinct database IDs. Verified new PNG transparency, dimensions and duplicate content. External URLs can expire. Full live rendering not checked. Stop here at user request.
 
 The visual update is based on main at 2926d7f. Stitch project 16197792819122689979 contains the current Player Search mockup and the profile direction approved by the user: a stadium panel with the name at upper left, transparent upper-body image at right, CA/PA strip along the bottom, and separate hidden-personality area beside it. The latest Stitch profile edit (screen `af8e48ac1a1345e2affd95e7121d990d`) still rendered a broken image and added unsupported sample details, so do not copy those generated values or artwork into the live app.
 
