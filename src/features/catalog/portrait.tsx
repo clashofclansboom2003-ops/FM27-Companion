@@ -27,6 +27,9 @@ export default function Portrait({ source, id, databaseId, name, compact = false
         onError={() => setPhotoFailed(true)} />
     </span>;
   }
+  // Profile heroes only use verified upper-body cutouts. Keep the hero clear
+  // when no cutout is available or its image cannot be loaded.
+  if (!compact) return null;
   const file = photos[source + "-" + id];
   const size = compact ? 27 : 56;
   if (failed) {

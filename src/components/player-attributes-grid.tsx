@@ -2,9 +2,9 @@ import { displayedAttributeSections } from "@/features/squad-viewer/attribute-pr
 
 export function attributeTier(value: string) {
   const score = Number.parseInt(value, 10);
-  if (score >= 16) return "high";
-  if (score >= 11) return "medium";
-  if (score >= 6) return "enough";
+  if (score >= 15) return "high";
+  if (score >= 10) return "medium";
+  if (score >= 5) return "enough";
   if (score >= 1) return "low";
   return "unknown";
 }

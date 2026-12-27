@@ -22,7 +22,7 @@ function Rating({ label, value }: { label: string; value: string }) {
   const n = Number(value);
   const valid = n >= 1 && n <= 20;
   return <div className="rating"><span>{label.replaceAll("_"," ")}</span>
-    <b data-score={valid ? n : undefined} className={!valid ? "" : n >= 16 ? "high" : n >= 11 ? "mid" : n >= 6 ? "average" : "low"}>{valid ? value : "—"}</b></div>;
+    <b data-score={valid ? n : undefined} className={!valid ? "" : n >= 15 ? "high" : n >= 10 ? "mid" : n >= 5 ? "average" : "low"}>{valid ? value : "—"}</b></div>;
 }
 
 export async function PlayerProfile({ source, id, back }: { source: Source; id: number; back: string }) {
