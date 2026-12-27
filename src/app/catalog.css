@@ -202,6 +202,9 @@ a.scout-row > span:nth-child(3) { background: var(--inner); color: #c6cfdf; font
 .ability-pair { position: relative; border-radius: 0; }
 .scout-grid section, .scout-table, .scout-tools { border-radius: 0; }
 .scout-grid section { border: 0; }
+.scout-grid section[data-group="Technical"] { clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 0 100%); }
+.scout-grid section[data-group="Mental"] { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%); }
+.scout-grid section[data-group="Physical"] { clip-path: polygon(13px 0, 100% 0, 100% 100%, 0 100%, 0 13px); }
 .scout-grid h3 { background: transparent; padding-block: 11px; }
 .scout-grid .rating { border-color: #ffffff0a; }
 .scout-grid .positions { background: transparent; border-block: 1px solid var(--line); }

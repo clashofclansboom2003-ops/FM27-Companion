@@ -4,6 +4,8 @@ The visual update is based on main at 24cd25e. Stitch project 161977928191226899
 
 On player profiles, Technical, Mental and Physical remain three uninterrupted columns in game order on desktop and stack in that order on mobile. Attribute values are plain colored numbers: 1–4 red, 5–9 grey, 10–14 orange and 15–20 green. Only 20 gets an empty emerald outline. The compact navigation rail collapses to icons. Inter is bundled in src/app so it loads on the sign-in page.
 
+The Technical, Mental and Physical attribute cards have varied clipped corners restored. The hero, other panels, and navigation were left unchanged in this follow-up.
+
 There are 314 club-roster photos matched to FM27 player name, database ID and club. 293 were PNG source images with transparency. 21 were transparent WebP cutouts. Women players are excluded from this added collection. Jude Bellingham's matched hero image is `https://assets.realmadrid.com/is/image/realmadrid/BELLINGHAM_POSE_1500X2000?wid=420&fmt=png-alpha`; it returned HTTP 200 as a transparent 420×840 PNG when checked. Player profiles use only matched upper-body cutouts; when no cutout is available or it fails to load, leave the hero image area blank. Compact search-row portraits retain their existing fallback behavior. External image hosts may change their URLs over time.
 
 Verification: production build passed. Previous Chromium checks covered routes, filters, import controls and widths 390, 768, 1024 and 1366px. Photo records were checked against the player catalog name, ID, and club. Live signed-in player data operations remain unverified. No search logic, calculations, schema or authentication changed.
