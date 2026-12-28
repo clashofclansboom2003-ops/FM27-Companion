@@ -1,5 +1,6 @@
 # Latest project handoff
 
+Added the standalone Salford-Offside-Trap.mp4 replay. Verified both freeze frames and full audio and video decoding. No app changes.
 Added Salford-Tactics-v2.mp4 alongside the original. Verified 23 chapters, 30 fps, full decode, all 79 ball paths and seven encoded motion samples. No application changes.
 
 Added output/video/Salford-Tactics.mp4, a narrated tactical walkthrough based on the Salford guides. Verified all 23 chapters, full audio and video decoding and the project build. No app changes.
