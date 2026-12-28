@@ -1,6 +1,6 @@
 # Latest project handoff
 
-Updated the Salford training PDF for the 40-player squad. Verified 14 pages and an exact match to the generated file. Seven public player profiles remain unmatched. No application changes.
+Reassessed the full squad using only the FM27 Europe export. Verified 40 unique IDs, 33 matched profiles and seven missing records. Added the ratings CSV and reusable League One routine on page 15. Current save values remain unverified. No app changes.
 
 Final checkpoint after 0ede323: centered profile faces and added 1,365 Premier League profile mappings (640 FM27, 725 legacy) using official FPL and archived 2024–26 FPL rosters, matching names and birth dates. 1,679 total profile mappings for 969 distinct database IDs. Verified new PNG transparency, dimensions and duplicate content. External URLs can expire. Full live rendering not checked. Stop here at user request.
 
