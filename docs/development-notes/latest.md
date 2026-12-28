@@ -1,5 +1,7 @@
 # Latest project handoff
 
+Added Salford-Tactics-v2.mp4 alongside the original. Verified 23 chapters, 30 fps, full decode, all 79 ball paths and seven encoded motion samples. No application changes.
+
 Added output/video/Salford-Tactics.mp4, a narrated tactical walkthrough based on the Salford guides. Verified all 23 chapters, full audio and video decoding and the project build. No app changes.
 Added output/pdf/Salford-Weekly-Training-Plan.pdf with a four-week rotation and 29 weeks covering 40 upcoming matches. Both pages rendered and checked. Build passed. Existing guides unchanged. Future cup ties may change the schedule.
 
