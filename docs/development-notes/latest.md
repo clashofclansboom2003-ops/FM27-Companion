@@ -1,5 +1,7 @@
 # Latest project handoff
 
+Added output/pdf/Salford-Weekly-Training-Plan.pdf with a four-week rotation and 29 weeks covering 40 upcoming matches. Both pages rendered and checked. Build passed. Existing guides unchanged. Future cup ties may change the schedule.
+
 Corrected the training PDF against Salford-League-One.pdf page 3. Pages 5 and 16 cover traits to add, remove or retain. Checked 16 rendered pages, 33 profile links and nine removal candidates against listed traits. Touch menus and save-specific traits require in-game confirmation. No app changes.
 
 Final checkpoint after 0ede323: centered profile faces and added 1,365 Premier League profile mappings (640 FM27, 725 legacy) using official FPL and archived 2024–26 FPL rosters, matching names and birth dates. 1,679 total profile mappings for 969 distinct database IDs. Verified new PNG transparency, dimensions and duplicate content. External URLs can expire. Full live rendering not checked. Stop here at user request.
