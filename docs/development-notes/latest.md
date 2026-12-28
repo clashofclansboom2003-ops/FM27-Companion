@@ -1,6 +1,6 @@
 # Latest project handoff
 
-Rebuilt the 15-page Salford guide and CSV from public FM Blog FM27 profiles. Verified all 33 ID links, checked player ratings and confirmed seven ID searches returned no matches. Scores are site estimates. Exact starting date and missing profiles remain unresolved. No application changes.
+Corrected the training PDF against Salford-League-One.pdf page 3. Pages 5 and 16 cover traits to add, remove or retain. Checked 16 rendered pages, 33 profile links and nine removal candidates against listed traits. Touch menus and save-specific traits require in-game confirmation. No app changes.
 
 Final checkpoint after 0ede323: centered profile faces and added 1,365 Premier League profile mappings (640 FM27, 725 legacy) using official FPL and archived 2024–26 FPL rosters, matching names and birth dates. 1,679 total profile mappings for 969 distinct database IDs. Verified new PNG transparency, dimensions and duplicate content. External URLs can expire. Full live rendering not checked. Stop here at user request.
 
