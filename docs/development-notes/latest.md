@@ -1,5 +1,6 @@
 # Latest project handoff
 
+Added Salford-Tactical-Key-Findings.pdf with FM27-only sources, starting instructions and conditional changes after Colchester. Checked both pages and project build. Touch availability of Play With More Patience remains unverified.
 Added the standalone Salford-Offside-Trap.mp4 replay. Verified both freeze frames and full audio and video decoding. No app changes.
 Added Salford-Tactics-v2.mp4 alongside the original. Verified 23 chapters, 30 fps, full decode, all 79 ball paths and seven encoded motion samples. No application changes.
 
